@@ -4,26 +4,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>완료 축하 효과 예시</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Black+Han+Sans&display=swap">
 <style>
 /* VOICE: 짧고 기분 좋은 보상. 1~2초 안에 끝나고 공부 흐름을 막지 않음
-   IDEA: 실제 매일 앱의 맨 위 '오늘 완료' 줄과 '이번 주' 점을 그대로 옮겨 와서, 끝나는 순간만 재생
-   PICTURE: 폰 크기 앱 화면 하나. 체크가 튀고, 색종이가 터지고, 오늘 점이 채워짐
-   COLOUR and TYPE: 매일 영어의 짙은 바탕 + 연두 강조, IBM Plex Sans KR
-   LAYOUT: 위에 앱 화면, 아래에 눌러 볼 버튼 두 개와 설명 */
+   IDEA: 실제 매일 앱 맨 위 '오늘 완료' 줄과 '이번 주' 점을 옮겨 와서, 끝나는 순간에 고른 효과를 재생
+   PICTURE: 폰 크기 앱 화면 하나. 효과 5가지를 골라 비교
+   COLOUR and TYPE: 매일 영어의 짙은 바탕 + 연두 강조, IBM Plex Sans KR, 도장은 Black Han Sans
+   LAYOUT: 효과 고르기 → 앱 화면 → 버튼 → 지금 고른 효과 설명 */
 :root{color-scheme:light dark;--bg:light-dark(#eef1ea,#14181c);--app:#1d2226;--ink:#f3f3ee;--muted:#a3abb3;--acc:#c6e86a;--done:#3fae6a;--rule:#3a424a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:light-dark(#1b1f22,#eef0ee);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(20px,4vw,48px) max(5vw,16px);display:grid;gap:20px;justify-items:center}
+.band{padding:clamp(20px,4vw,48px) max(5vw,16px);display:grid;gap:18px;justify-items:center}
 h1{font-size:clamp(26px,5vw,36px);line-height:1.1;margin:0;text-wrap:balance;text-align:center}
 .lead{margin:0;max-width:520px;text-align:center;color:light-dark(#4b545c,#aab2b9)}
-.phone{position:relative;width:min(380px,100%);background:var(--app);color:var(--ink);border-radius:28px;padding:28px 22px 26px;box-shadow:0 20px 50px rgb(0 0 0/.25);overflow:hidden}
+.pick{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;width:min(560px,100%)}
+.pick button{flex:1 1 92px;min-height:44px;border-radius:999px;border:0;font:inherit;font-weight:500;font-size:15px;cursor:pointer;background:light-dark(#dde3d8,#262d33);color:inherit}
+.pick button.on{background:light-dark(#1d2226,#c6e86a);color:light-dark(#fff,#16200a);font-weight:700}
+.phone{position:relative;width:min(380px,100%);background:var(--app);color:var(--ink);border-radius:28px;padding:28px 22px 26px;box-shadow:0 20px 50px rgb(0 0 0/.25);overflow:hidden;isolation:isolate}
+.phone.shake{animation:shake .35s}
+@keyframes shake{20%{transform:translate(-4px,3px)}40%{transform:translate(4px,-2px)}60%{transform:translate(-3px,1px)}80%{transform:translate(2px,0)}}
 .phone h2{font-size:30px;font-weight:700;margin:0 0 6px}
 #fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
 .today{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:500;margin-bottom:8px;position:relative}
-.ic{position:relative;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;flex:none;font-size:13px;font-weight:700;box-shadow:inset 0 0 0 1.5px currentColor;opacity:.6;transition:background .2s,color .2s,opacity .2s}
+.ic{position:relative;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;flex:none;font-size:13px;font-weight:700;box-shadow:inset 0 0 0 1.5px currentColor;opacity:.6}
 .ic.on{background:var(--done);color:#fff;box-shadow:none;opacity:1}
+.ic svg{width:15px;height:15px}
+.ic.draw path{stroke-dasharray:24;stroke-dashoffset:24;animation:draw .5s .1s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
 .ic.pop{animation:pop .55s cubic-bezier(.2,1.6,.4,1)}
 .ic.pop::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--done);animation:ring .7s ease-out forwards}
 @keyframes pop{0%{transform:scale(.3)}60%{transform:scale(1.45)}100%{transform:scale(1)}}
@@ -34,7 +42,9 @@ h1{font-size:clamp(26px,5vw,36px);line-height:1.1;margin:0;text-wrap:balance;tex
 .dot.on{background:var(--done);box-shadow:none;opacity:1}
 .dot.now{outline:1.5px solid currentColor;outline-offset:2px}
 .dot.fill{animation:fill .6s cubic-bezier(.2,1.6,.4,1)}
+.dot.wave{animation:wave .5s ease-out}
 @keyframes fill{0%{transform:scale(.2)}55%{transform:scale(1.9)}100%{transform:scale(1)}}
+@keyframes wave{0%,100%{transform:none}45%{transform:translateY(-7px) scale(1.3);background:var(--acc)}}
 .num{display:inline-block}
 .num.roll{animation:roll .45s ease-out}
 @keyframes roll{0%{transform:translateY(60%);opacity:0}100%{transform:none;opacity:1}}
@@ -42,65 +52,83 @@ h1{font-size:clamp(26px,5vw,36px);line-height:1.1;margin:0;text-wrap:balance;tex
 .card b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
 .bar{height:6px;background:var(--rule);border-radius:9px;overflow:hidden;margin-top:10px}
 .bar i{display:block;height:100%;width:90%;background:var(--acc);transition:width .5s}
+.glow{position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;background:radial-gradient(circle at var(--gx,40px) var(--gy,80px),rgb(63 174 106/.55),rgb(198 232 106/.18) 40%,transparent 70%)}
+.glow.go{animation:glow 1.6s ease-out}
+@keyframes glow{0%{opacity:0;transform:scale(.3);transform-origin:var(--gx) var(--gy)}30%{opacity:1}100%{opacity:0;transform:scale(1.6)}}
 .banner{position:absolute;left:50%;top:44%;z-index:4;transform:translate(-50%,-50%) scale(.6);opacity:0;background:var(--acc);color:#16200a;font-weight:700;font-size:20px;padding:14px 22px;border-radius:18px;white-space:nowrap;box-shadow:0 10px 30px rgb(0 0 0/.35);pointer-events:none}
 .banner.show{animation:ban 2.2s cubic-bezier(.2,1.4,.4,1) forwards}
 .banner small{display:block;font-size:13px;font-weight:500;text-align:center}
 @keyframes ban{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}25%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
+.stamp{position:absolute;z-index:4;left:42%;top:60%;width:150px;height:150px;margin:-75px 0 0 -75px;border:6px solid #e0413a;border-radius:50%;display:grid;place-items:center;text-align:center;color:#e0413a;font-family:"Black Han Sans",sans-serif;font-size:30px;line-height:1.05;opacity:0;pointer-events:none;background:rgb(29 34 38/.9);box-shadow:0 0 0 10px rgb(29 34 38/.6)}
+.stamp::before{content:"";position:absolute;inset:6px;border:2px solid currentColor;border-radius:50%}
+.stamp small{display:block;font-size:14px;font-family:"IBM Plex Sans KR";font-weight:700;margin-top:4px}
+.stamp.hit{animation:stamp 2.4s cubic-bezier(.3,1.5,.5,1) forwards}
+.stamp.s2{width:120px;height:120px;margin:-60px 0 0 -60px;font-size:22px;left:72%;top:66%}
+@keyframes stamp{0%{opacity:0;transform:scale(2.6) rotate(-30deg)}14%{opacity:.95;transform:scale(.92) rotate(-12deg)}22%{transform:scale(1) rotate(-12deg)}82%{opacity:.95}100%{opacity:0;transform:scale(1) rotate(-12deg)}}
 .ctl{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:min(520px,100%)}
-button{font:inherit;font-weight:700;font-size:16px;min-height:48px;padding:0 20px;border-radius:999px;border:0;cursor:pointer;flex:1 1 200px}
+.ctl button{font:inherit;font-weight:700;font-size:16px;min-height:48px;padding:0 20px;border-radius:999px;border:0;cursor:pointer;flex:1 1 200px}
 .b1{background:#2c6e49;color:#fff}.b2{background:#c6e86a;color:#16200a}
-.b3{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor;flex:0 1 auto;font-weight:500}
 button:focus-visible{outline:3px solid #7fb3ff;outline-offset:2px}
-ul{margin:0;padding-left:1.2em;max-width:520px;font-size:15px;color:light-dark(#3d454c,#c1c8ce)}
-li{margin:4px 0}
+.desc{width:min(520px,100%);background:light-dark(#fff,#1c2126);border-radius:16px;padding:16px 18px}
+.desc b{font-size:18px}
+.desc p{margin:6px 0 0;font-size:15px;color:light-dark(#3d454c,#c1c8ce)}
 .note{font-size:13px;color:light-dark(#6a737b,#8f98a0);text-align:center;max-width:520px;margin:0}
-@media (prefers-reduced-motion:reduce){.ic.pop,.ic.pop::after,.dot.fill,.num.roll{animation:none}.banner.show{animation:none;opacity:1;transform:translate(-50%,-50%)}}
+@media (prefers-reduced-motion:reduce){.ic.pop,.ic.pop::after,.dot.fill,.dot.wave,.num.roll,.phone.shake,.glow.go{animation:none}.ic.draw path{animation:none;stroke-dashoffset:0}.banner.show,.stamp.hit{animation:none;opacity:1;transform:translate(-50%,-50%)}.stamp.hit{transform:rotate(-12deg)}}
 </style>
 </head>
 <body>
 <div class="band">
   <h1>오늘 학습을 끝낸 순간</h1>
-  <p class="lead">매일 앱 맨 위 '오늘 완료' 줄에 붙일 축하 효과 예시예요. 아래 버튼으로 두 가지 경우를 눌러 보세요.</p>
+  <p class="lead">효과를 하나 고르고 아래 버튼을 눌러 보세요. 마음에 드는 걸 앱마다 다르게 골라도 돼요.</p>
+
+  <div class="pick" id="pick" role="group" aria-label="효과 고르기"></div>
 
   <div class="phone" id="phone">
+    <div class="glow" id="glow"></div>
     <canvas id="fx"></canvas>
     <h2>매일 영어</h2>
-    <div class="today" role="status"><span class="ic" id="ic" aria-hidden="true"></span><span id="tt">오늘 12/6 · 하는 중 · 9문제 풀었어요</span></div>
+    <div class="today" role="status"><span class="ic" id="ic" aria-hidden="true"></span><span id="tt"></span></div>
     <div class="week"><span class="dots" id="dots" aria-hidden="true"></span><span id="wt"></span></div>
     <div class="card"><b>마지막 문제</b>문장 만들기 1개 남았어요<div class="bar"><i id="bar"></i></div></div>
-    <div class="banner" id="ban">🎉 이번 주 목표 달성!<small>5일 채웠어요</small></div>
+    <div class="banner" id="ban">이번 주 목표 달성!<small>5일 채웠어요</small></div>
+    <div class="stamp" id="st1">참 잘<br>했어요<small>12월 6일</small></div>
+    <div class="stamp s2" id="st2">이번 주<br>목표<small>5/7일</small></div>
   </div>
 
   <div class="ctl">
     <button class="b1" id="go1">평소 완료 (3/7 → 4/7)</button>
     <button class="b2" id="go2">목표 달성일 (4/7 → 5/7)</button>
-    <button class="b3" id="reset">처음으로</button>
   </div>
 
-  <ul>
-    <li><b>체크가 튀어나와요.</b> 동그라미가 커졌다 돌아오고, 초록 고리가 퍼져요.</li>
-    <li><b>색종이가 터져요.</b> 체크 자리에서 1.5초쯤. 앱마다 자기 색으로 바꿔요.</li>
-    <li><b>이번 주 점이 채워지고</b> 숫자가 하나 올라가요.</li>
-    <li><b>5일째 되는 날은 더 크게:</b> 색종이 두 배 + "이번 주 목표 달성!" 글자.</li>
-    <li>공부를 끝낸 그 순간에만 나와요. 앱을 다시 열 땐 안 나와요. 안드로이드는 짧게 진동도 해요.</li>
-  </ul>
-  <p class="note">예시 화면이라 기록은 저장되지 않아요. 폰에서 '동작 줄이기'를 켜 두면 움직임 없이 색만 바뀌어요.</p>
+  <div class="desc" aria-live="polite"><b id="dn"></b><p id="dd"></p></div>
+  <p class="note">예시 화면이라 기록은 저장되지 않아요. 안드로이드 폰에서는 짧게 진동해요. '동작 줄이기'를 켜 두면 움직임 없이 색과 글자만 바뀌어요.</p>
 </div>
 
 <script>
 {
 const $=id=>document.getElementById(id);
-const ic=$("ic"),tt=$("tt"),dotsEl=$("dots"),wt=$("wt"),ban=$("ban"),cv=$("fx"),phone=$("phone"),bar=$("bar");
+const ic=$("ic"),tt=$("tt"),dotsEl=$("dots"),wt=$("wt"),ban=$("ban"),cv=$("fx"),phone=$("phone"),bar=$("bar"),glow=$("glow"),st1=$("st1"),st2=$("st2");
 const RM=matchMedia("(prefers-reduced-motion: reduce)");
-const TODAY=5; // 토요일 칸(월=0)
-let base=3, done=false, parts=[], raf=0;
+const TODAY=5, COLS=["#c6e86a","#3fae6a","#ffd166","#7fd1ff","#ff8fab","#ffffff"];
+const CHECK='<svg viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3.2 3.2L13 4.8" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+let base=3, done=false, parts=[], raf=0, timers=[], fx="confetti";
+
+const FX=[
+ {id:"confetti",name:"색종이",d:"체크가 튀어나오고 체크 자리에서 색종이가 터져요. 목표 달성일에는 위에서도 쏟아지고 '이번 주 목표 달성!' 글자가 떠요. 가장 신나는 효과예요."},
+ {id:"stamp",name:"도장 쾅",d:"빨간 '참 잘했어요' 도장이 화면에 쾅 찍히고 폰이 살짝 흔들려요. 목표 달성일에는 '이번 주 목표' 도장이 하나 더 찍혀요. 어릴 때 받던 칭찬 도장 느낌이에요."},
+ {id:"firework",name:"불꽃놀이",d:"짙은 화면 위로 불꽃이 올라가서 터져요. 평소에는 2발, 목표 달성일에는 5발이 터져요. 하루 마무리 느낌이라 저녁에 공부할 때 잘 어울려요."},
+ {id:"stars",name:"별 모으기",d:"체크에서 별들이 날아가 이번 주 오늘 칸에 쏙 들어가요. 오늘 한 공부가 이번 주 기록으로 쌓이는 모습이에요. 목표 달성일에는 5개 점이 차례로 물결쳐요."},
+ {id:"glow",name:"잔잔한 빛",d:"체크가 한 획으로 그려지고 초록 빛이 은은하게 퍼졌다 사라져요. 요란하지 않아서 매일 봐도 질리지 않는 효과예요. 목표 달성일에는 점들이 물결치고 글자가 떠요."}
+];
+$("pick").innerHTML=FX.map(f=>`<button data-fx="${f.id}">${f.name}</button>`).join("");
+$("pick").addEventListener("click",e=>{const b=e.target.closest("button"); if(!b)return; fx=b.dataset.fx; syncPick(); reset(3);});
+function syncPick(){ for(const b of $("pick").children){ const on=b.dataset.fx===fx; b.classList.toggle("on",on); b.setAttribute("aria-pressed",on);} const f=FX.find(x=>x.id===fx); $("dn").textContent=f.name; $("dd").textContent=f.d; }
 
 function render(n,fillToday){
   dotsEl.innerHTML="";
   for(let i=0;i<7;i++){
     const d=document.createElement("span"); d.className="dot";
-    const on=i<TODAY ? i<base : (i===TODAY&&fillToday);
-    if(on) d.classList.add("on");
+    if(i<TODAY ? i<base : (i===TODAY&&fillToday)) d.classList.add("on");
     if(i===TODAY) d.classList.add("now");
     if(i>TODAY) d.style.opacity=".25";
     dotsEl.append(d);
@@ -111,68 +139,87 @@ function render(n,fillToday){
   const r=document.createElement("span"); r.textContent="/7일 · "+(n>=5?"목표 5일 달성!":"목표 5일");
   wt.append(s,num,r);
 }
-
+function later(f,ms){ timers.push(setTimeout(f,ms)); }
 function reset(b){
-  base=b??base; done=false;
+  base=b; done=false; timers.forEach(clearTimeout); timers=[]; parts=[];
+  cancelAnimationFrame(raf); const c=cv.getContext("2d"); c.clearRect(0,0,cv.width,cv.height);
   ic.className="ic"; ic.textContent="•";
   tt.textContent="오늘 12/6 · 하는 중 · 9문제 풀었어요";
-  bar.style.width="90%"; ban.classList.remove("show");
+  bar.style.width="90%";
+  for(const el of [ban,st1,st2]) el.classList.remove("show","hit");
+  glow.classList.remove("go"); phone.classList.remove("shake");
   render(base,false);
 }
 
-function confetti(big){
-  const r=phone.getBoundingClientRect(), dpr=devicePixelRatio||1;
-  cv.width=r.width*dpr; cv.height=r.height*dpr;
-  const c=cv.getContext("2d"); c.setTransform(dpr,0,0,dpr,0,0);
-  const o=ic.getBoundingClientRect(), x0=o.left-r.left+o.width/2, y0=o.top-r.top+o.height/2;
-  const cols=["#c6e86a","#3fae6a","#ffd166","#7fd1ff","#ff8fab","#ffffff"];
-  const n=big?150:70;
-  for(let i=0;i<n;i++){
-    const a=-Math.PI/2+(Math.random()-.5)*Math.PI*1.5, sp=4+Math.random()*(big?9:6);
-    parts.push({x:x0,y:y0,vx:Math.cos(a)*sp+(big?1.5:2),vy:Math.sin(a)*sp,w:5+Math.random()*5,h:3+Math.random()*4,
-      rot:Math.random()*6,vr:(Math.random()-.5)*.4,col:cols[i%cols.length],life:0,max:70+Math.random()*40});
-  }
-  if(big){ // 화면 위에서 쏟아지는 두 번째 줄기
-    for(let i=0;i<90;i++) parts.push({x:Math.random()*r.width,y:-10-Math.random()*80,vx:(Math.random()-.5)*2,vy:2+Math.random()*3,
-      w:5+Math.random()*5,h:3+Math.random()*4,rot:Math.random()*6,vr:(Math.random()-.5)*.3,col:cols[i%cols.length],life:0,max:110+Math.random()*40});
-  }
+/* ---- canvas particles ---- */
+let W=0,H=0,ctx=null;
+function sizeCanvas(){ const r=phone.getBoundingClientRect(), dpr=devicePixelRatio||1; W=r.width; H=r.height; cv.width=W*dpr; cv.height=H*dpr; ctx=cv.getContext("2d"); ctx.setTransform(dpr,0,0,dpr,0,0); }
+function at(el){ const r=phone.getBoundingClientRect(), o=el.getBoundingClientRect(); return {x:o.left-r.left+o.width/2, y:o.top-r.top+o.height/2}; }
+function run(){
   cancelAnimationFrame(raf);
-  const W=r.width,H=r.height;
   const step=()=>{
-    c.clearRect(0,0,W,H);
+    ctx.clearRect(0,0,W,H);
     parts=parts.filter(p=>p.life<p.max);
-    for(const p of parts){
-      p.life++; p.vy+=.18; p.vx*=.985; p.x+=p.vx; p.y+=p.vy; p.rot+=p.vr;
-      c.save(); c.globalAlpha=Math.max(0,1-p.life/p.max); c.translate(p.x,p.y); c.rotate(p.rot);
-      c.fillStyle=p.col; c.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.rot*2))+1); c.restore();
-    }
-    if(parts.length) raf=requestAnimationFrame(step); else c.clearRect(0,0,W,H);
+    for(const p of parts){ p.life++; p.tick(p); }
+    if(parts.length) raf=requestAnimationFrame(step); else ctx.clearRect(0,0,W,H);
   };
   raf=requestAnimationFrame(step);
 }
+function paper(p){ p.vy+=.18; p.vx*=.985; p.x+=p.vx; p.y+=p.vy; p.rot+=p.vr;
+  ctx.save(); ctx.globalAlpha=Math.max(0,1-p.life/p.max); ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+  ctx.fillStyle=p.col; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.rot*2))+1); ctx.restore(); }
+function confetti(big){
+  const {x,y}=at(ic), n=big?150:70;
+  for(let i=0;i<n;i++){ const a=-Math.PI/2+(Math.random()-.5)*Math.PI*1.5, sp=4+Math.random()*(big?9:6);
+    parts.push({x,y,vx:Math.cos(a)*sp+2,vy:Math.sin(a)*sp,w:5+Math.random()*5,h:3+Math.random()*4,rot:Math.random()*6,vr:(Math.random()-.5)*.4,col:COLS[i%6],life:0,max:70+Math.random()*40,tick:paper}); }
+  if(big) for(let i=0;i<90;i++) parts.push({x:Math.random()*W,y:-10-Math.random()*80,vx:(Math.random()-.5)*2,vy:2+Math.random()*3,w:5+Math.random()*5,h:3+Math.random()*4,rot:Math.random()*6,vr:(Math.random()-.5)*.3,col:COLS[i%6],life:0,max:110+Math.random()*40,tick:paper});
+  run();
+}
+function spark(p){ p.vy+=.06; p.vx*=.97; p.vy*=.97; p.x+=p.vx; p.y+=p.vy;
+  const a=Math.max(0,1-p.life/p.max); ctx.globalAlpha=a; ctx.fillStyle=p.col; ctx.beginPath(); ctx.arc(p.x,p.y,p.r*(.6+a*.6),0,7); ctx.fill(); ctx.globalAlpha=1; }
+function rocket(p){ p.y+=p.vy; p.vy*=.965;
+  ctx.fillStyle="#fff"; ctx.globalAlpha=.9; ctx.fillRect(p.x-1,p.y,2,10); ctx.globalAlpha=1;
+  if(p.life>=p.max-1){ const col=p.col;
+    for(let i=0;i<60;i++){ const a=i/60*Math.PI*2, sp=2.2+Math.random()*2.6;
+      parts.push({x:p.x,y:p.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:2.2,col:i%5?col:"#fff",life:0,max:55+Math.random()*25,tick:spark}); } } }
+function fireworks(big){
+  const n=big?5:2;
+  for(let i=0;i<n;i++) later(()=>{ parts.push({x:W*(.2+Math.random()*.6),y:H,vy:-(9+Math.random()*3),col:COLS[(i*2)%5],life:0,max:38+Math.random()*10,tick:rocket}); run(); }, i*380);
+}
+function star(p){ const t=Math.min(1,p.life/p.max), e=1-Math.pow(1-t,3);
+  const x=(1-e)*(1-e)*p.x0+2*(1-e)*e*p.cx+e*e*p.x1, y=(1-e)*(1-e)*p.y0+2*(1-e)*e*p.cy+e*e*p.y1;
+  ctx.save(); ctx.translate(x,y); ctx.rotate(t*6); ctx.globalAlpha=t>.92?(1-t)*12:1; ctx.fillStyle=p.col; ctx.beginPath();
+  for(let k=0;k<10;k++){ const r=k%2?3:7.5, a=k*Math.PI/5-Math.PI/2; ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r); }
+  ctx.fill(); ctx.restore(); }
+function stars(){
+  const s=at(ic), d=at(dotsEl.children[TODAY]);
+  for(let i=0;i<9;i++) parts.push({x0:s.x,y0:s.y,x1:d.x,y1:d.y,cx:s.x+40+Math.random()*180,cy:s.y-60-Math.random()*90,col:i%3?"#ffd166":"#c6e86a",life:-i*4,max:46,tick:star});
+  run();
+}
+function waveDots(start){ [...dotsEl.children].slice(0,TODAY+1).forEach((d,i)=>later(()=>{ if(!d.classList.contains("on"))return; d.classList.remove("wave","fill"); void d.offsetWidth; d.classList.add("wave"); }, start+i*90)); }
 
 function celebrate(){
   if(done) return; done=true;
   const n=base+1, goal=n===5;
   bar.style.width="100%";
-  ic.className="ic on"; ic.textContent="✓";
+  ic.className="ic on"; ic.innerHTML=CHECK;
   tt.textContent="오늘 12/6 · 완료 · 10문제 · 6분";
   render(n,true);
-  if(RM.matches){ if(goal) ban.classList.add("show"); return; }
-  void ic.offsetWidth; ic.classList.add("pop");
-  confetti(goal);
-  setTimeout(()=>{
-    const d=dotsEl.children[TODAY]; d.classList.add("fill");
-    const num=$("num"); if(num) num.classList.add("roll");
-  },250);
-  if(goal) setTimeout(()=>ban.classList.add("show"),350);
-  try{ navigator.vibrate&&navigator.vibrate(goal?[30,60,30,60,80]:[25,50,40]); }catch(e){}
+  if(RM.matches){ if(fx==="stamp"){ st1.classList.add("hit"); if(goal) st2.classList.add("hit"); } else if(goal) ban.classList.add("show"); return; }
+  sizeCanvas();
+  const today=dotsEl.children[TODAY], fillDot=ms=>later(()=>{ today.classList.add("fill"); const num=$("num"); if(num) num.classList.add("roll"); },ms);
+  if(fx==="confetti"){ ic.classList.add("pop"); confetti(goal); fillDot(250); if(goal) later(()=>ban.classList.add("show"),350); }
+  if(fx==="stamp"){ later(()=>{ st1.classList.add("hit"); later(()=>phone.classList.add("shake"),300); },150); fillDot(500);
+    if(goal) later(()=>{ phone.classList.remove("shake"); void phone.offsetWidth; st2.classList.add("hit"); later(()=>phone.classList.add("shake"),300); },850); }
+  if(fx==="firework"){ ic.classList.add("pop"); fireworks(goal); fillDot(300); if(goal) later(()=>ban.classList.add("show"),1500); }
+  if(fx==="stars"){ ic.classList.add("pop"); today.classList.remove("on"); stars(); later(()=>{ today.classList.add("on","fill"); const num=$("num"); if(num) num.classList.add("roll"); },900); if(goal){ waveDots(1300); later(()=>ban.classList.add("show"),1700); } }
+  if(fx==="glow"){ ic.classList.add("draw"); const p=at(ic); glow.style.setProperty("--gx",p.x+"px"); glow.style.setProperty("--gy",p.y+"px"); glow.classList.add("go"); fillDot(450); if(goal){ waveDots(800); later(()=>ban.classList.add("show"),1200); } }
+  try{ navigator.vibrate&&navigator.vibrate(fx==="stamp"?[60]:goal?[30,60,30,60,80]:[25,50,40]); }catch(e){}
 }
 
-$("go1").addEventListener("click",()=>{reset(3); requestAnimationFrame(()=>setTimeout(celebrate,120));});
-$("go2").addEventListener("click",()=>{reset(4); requestAnimationFrame(()=>setTimeout(celebrate,120));});
-$("reset").addEventListener("click",()=>reset(3));
-reset(3);
+$("go1").addEventListener("click",()=>{ reset(3); later(celebrate,150); });
+$("go2").addEventListener("click",()=>{ reset(4); later(celebrate,150); });
+syncPick(); reset(3);
 }
 </script>
 </body>

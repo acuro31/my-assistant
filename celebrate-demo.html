@@ -3,223 +3,281 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>완료 축하 효과 예시</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Black+Han+Sans&display=swap">
+<title>매일 앱 별 효과 모음</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
 <style>
-/* VOICE: 짧고 기분 좋은 보상. 1~2초 안에 끝나고 공부 흐름을 막지 않음
-   IDEA: 실제 매일 앱 맨 위 '오늘 완료' 줄과 '이번 주' 점을 옮겨 와서, 끝나는 순간에 고른 효과를 재생
-   PICTURE: 폰 크기 앱 화면 하나. 효과 5가지를 골라 비교
-   COLOUR and TYPE: 매일 영어의 짙은 바탕 + 연두 강조, IBM Plex Sans KR, 도장은 Black Han Sans
-   LAYOUT: 효과 고르기 → 앱 화면 → 버튼 → 지금 고른 효과 설명 */
-:root{color-scheme:light dark;--bg:light-dark(#eef1ea,#14181c);--app:#1d2226;--ink:#f3f3ee;--muted:#a3abb3;--acc:#c6e86a;--done:#3fae6a;--rule:#3a424a}
+/* VOICE: 짧고 기분 좋은 보상. 공부 흐름을 막지 않고, 큰 축하는 주간 목표 하나뿐
+   IDEA: 별 하나가 화폐. 맞힐 때 별을 벌고 → 오늘 끝내면 별이 이번 주 칸으로 → 5일이면 큰 별 하나로 모임
+   PICTURE: 폰 크기 앱 화면. 실제 문제를 눌러 보거나, 아래 버튼으로 순간마다 재생
+   COLOUR and TYPE: 매일 영어의 짙은 바탕 + 연두 강조, 별은 금색 #ffd166, IBM Plex Sans KR
+   LAYOUT: 앱 화면 → 순간 버튼 → 순간별 설명 목록 */
+:root{color-scheme:light dark;--bg:light-dark(#eef1ea,#14181c);--app:#1d2226;--ink:#f3f3ee;--muted:#a3abb3;--acc:#c6e86a;--done:#3fae6a;--gold:#ffd166;--bad:#ef8a7a;--rule:#3a424a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:light-dark(#1b1f22,#eef0ee);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(20px,4vw,48px) max(5vw,16px);display:grid;gap:18px;justify-items:center}
 h1{font-size:clamp(26px,5vw,36px);line-height:1.1;margin:0;text-wrap:balance;text-align:center}
-.lead{margin:0;max-width:520px;text-align:center;color:light-dark(#4b545c,#aab2b9)}
-.pick{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;width:min(560px,100%)}
-.pick button{flex:1 1 92px;min-height:44px;border-radius:999px;border:0;font:inherit;font-weight:500;font-size:15px;cursor:pointer;background:light-dark(#dde3d8,#262d33);color:inherit}
-.pick button.on{background:light-dark(#1d2226,#c6e86a);color:light-dark(#fff,#16200a);font-weight:700}
-.phone{position:relative;width:min(380px,100%);background:var(--app);color:var(--ink);border-radius:28px;padding:28px 22px 26px;box-shadow:0 20px 50px rgb(0 0 0/.25);overflow:hidden;isolation:isolate}
-.phone.shake{animation:shake .35s}
-@keyframes shake{20%{transform:translate(-4px,3px)}40%{transform:translate(4px,-2px)}60%{transform:translate(-3px,1px)}80%{transform:translate(2px,0)}}
-.phone h2{font-size:30px;font-weight:700;margin:0 0 6px}
-#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
-.today{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:500;margin-bottom:8px;position:relative}
+.lead{margin:0;max-width:540px;text-align:center;color:light-dark(#4b545c,#aab2b9)}
+.phone{position:relative;width:min(380px,100%);background:var(--app);color:var(--ink);border-radius:28px;padding:26px 20px 22px;box-shadow:0 20px 50px rgb(0 0 0/.25);overflow:hidden;isolation:isolate}
+.phone h2{font-size:28px;font-weight:700;margin:0 0 6px}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+.today{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:500;margin-bottom:8px}
+.today .grow{flex:1}
 .ic{position:relative;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;flex:none;font-size:13px;font-weight:700;box-shadow:inset 0 0 0 1.5px currentColor;opacity:.6}
 .ic.on{background:var(--done);color:#fff;box-shadow:none;opacity:1}
 .ic svg{width:15px;height:15px}
-.ic.draw path{stroke-dasharray:24;stroke-dashoffset:24;animation:draw .5s .1s ease-out forwards}
-@keyframes draw{to{stroke-dashoffset:0}}
-.ic.pop{animation:pop .55s cubic-bezier(.2,1.6,.4,1)}
-.ic.pop::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--done);animation:ring .7s ease-out forwards}
+.pop{animation:pop .55s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{0%{transform:scale(.3)}60%{transform:scale(1.45)}100%{transform:scale(1)}}
-@keyframes ring{from{transform:scale(1);opacity:1}to{transform:scale(3.2);opacity:0}}
+.cnt{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums;padding:2px 10px;border-radius:999px;background:rgb(255 209 102/.12)}
+.cnt.bump{animation:bump .35s ease-out}
+@keyframes bump{50%{transform:scale(1.3);background:rgb(255 209 102/.35)}}
 .week{display:flex;align-items:center;gap:10px;font-size:14px}
 .dots{display:inline-flex;gap:6px}
 .dot{width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 1.5px currentColor;opacity:.55}
 .dot.on{background:var(--done);box-shadow:none;opacity:1}
 .dot.now{outline:1.5px solid currentColor;outline-offset:2px}
 .dot.fill{animation:fill .6s cubic-bezier(.2,1.6,.4,1)}
-.dot.wave{animation:wave .5s ease-out}
+.dot.gold{background:var(--gold)!important;box-shadow:0 0 8px var(--gold)}
 @keyframes fill{0%{transform:scale(.2)}55%{transform:scale(1.9)}100%{transform:scale(1)}}
-@keyframes wave{0%,100%{transform:none}45%{transform:translateY(-7px) scale(1.3);background:var(--acc)}}
-.num{display:inline-block}
-.num.roll{animation:roll .45s ease-out}
-@keyframes roll{0%{transform:translateY(60%);opacity:0}100%{transform:none;opacity:1}}
-.card{margin-top:22px;border-top:1px solid var(--rule);padding-top:18px;color:var(--muted);font-size:14px}
-.card b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
-.bar{height:6px;background:var(--rule);border-radius:9px;overflow:hidden;margin-top:10px}
-.bar i{display:block;height:100%;width:90%;background:var(--acc);transition:width .5s}
-.glow{position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;background:radial-gradient(circle at var(--gx,40px) var(--gy,80px),rgb(63 174 106/.55),rgb(198 232 106/.18) 40%,transparent 70%)}
-.glow.go{animation:glow 1.6s ease-out}
-@keyframes glow{0%{opacity:0;transform:scale(.3);transform-origin:var(--gx) var(--gy)}30%{opacity:1}100%{opacity:0;transform:scale(1.6)}}
-.banner{position:absolute;left:50%;top:44%;z-index:4;transform:translate(-50%,-50%) scale(.6);opacity:0;background:var(--acc);color:#16200a;font-weight:700;font-size:20px;padding:14px 22px;border-radius:18px;white-space:nowrap;box-shadow:0 10px 30px rgb(0 0 0/.35);pointer-events:none}
-.banner.show{animation:ban 2.2s cubic-bezier(.2,1.4,.4,1) forwards}
-.banner small{display:block;font-size:13px;font-weight:500;text-align:center}
-@keyframes ban{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}25%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
-.stamp{position:absolute;z-index:4;left:42%;top:60%;width:150px;height:150px;margin:-75px 0 0 -75px;border:6px solid #e0413a;border-radius:50%;display:grid;place-items:center;text-align:center;color:#e0413a;font-family:"Black Han Sans",sans-serif;font-size:30px;line-height:1.05;opacity:0;pointer-events:none;background:rgb(29 34 38/.9);box-shadow:0 0 0 10px rgb(29 34 38/.6)}
-.stamp::before{content:"";position:absolute;inset:6px;border:2px solid currentColor;border-radius:50%}
-.stamp small{display:block;font-size:14px;font-family:"IBM Plex Sans KR";font-weight:700;margin-top:4px}
-.stamp.hit{animation:stamp 2.4s cubic-bezier(.3,1.5,.5,1) forwards}
-.stamp.s2{width:120px;height:120px;margin:-60px 0 0 -60px;font-size:22px;left:72%;top:66%}
-@keyframes stamp{0%{opacity:0;transform:scale(2.6) rotate(-30deg)}14%{opacity:.95;transform:scale(.92) rotate(-12deg)}22%{transform:scale(1) rotate(-12deg)}82%{opacity:.95}100%{opacity:0;transform:scale(1) rotate(-12deg)}}
-.ctl{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:min(520px,100%)}
-.ctl button{font:inherit;font-weight:700;font-size:16px;min-height:48px;padding:0 20px;border-radius:999px;border:0;cursor:pointer;flex:1 1 200px}
-.b1{background:#2c6e49;color:#fff}.b2{background:#c6e86a;color:#16200a}
+.badge{display:none;color:var(--gold);font-weight:700}
+.badge.show{display:inline;animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
+.steps{display:flex;gap:4px;margin:18px 0 12px}
+.steps span{flex:1;height:6px;border-radius:9px;background:var(--rule);position:relative}
+.steps span.ok{background:var(--done)}.steps span.no{background:var(--bad)}
+.steps span.now{background:var(--acc)}
+.steps span.flash::after{content:"";position:absolute;right:-3px;top:-3px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 10px #fff;animation:flash .5s ease-out forwards}
+@keyframes flash{from{opacity:1;transform:scale(.4)}to{opacity:0;transform:scale(1.6)}}
+.qcard{border-top:1px solid var(--rule);padding-top:14px;position:relative}
+.qtop{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted)}
+.lv{position:relative;display:inline-block;height:22px;min-width:54px;overflow:hidden;border-radius:999px;box-shadow:inset 0 0 0 1px var(--acc);color:var(--acc);font-weight:700;font-size:12px;text-align:center}
+.lv i{display:block;font-style:normal;line-height:22px;transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
+.lv.up i{transform:translateY(-22px)}
+.lv.up{box-shadow:inset 0 0 0 1px var(--gold);color:var(--gold)}
+.lv.up::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgb(255 255 255/.7) 50%,transparent 70%);animation:sheen .8s .25s ease-out both}
+@keyframes sheen{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.word{font-size:30px;font-weight:700;margin:6px 0 2px}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button{border:1px solid var(--rule);background:#191d21;color:var(--ink);font:inherit;font-size:15px;font-weight:500;padding:11px 14px;min-height:44px;border-radius:12px;cursor:pointer;text-align:left;transition:background .2s,border-color .2s}
+.opts button.right{background:rgb(63 174 106/.2);border-color:var(--done);color:#9be2b6}
+.opts button.wrong{background:rgb(239 138 122/.15);border-color:var(--bad);color:var(--bad)}
+.opts button.hint{border-color:var(--done);border-style:dashed}
+.shake{animation:shake .4s}
+@keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+.combo{position:absolute;right:6px;top:52px;z-index:5;background:var(--gold);color:#2a1f00;font-weight:700;font-size:14px;padding:4px 12px;border-radius:999px;opacity:0;pointer-events:none}
+.combo.show{animation:combo 1.4s cubic-bezier(.2,1.5,.4,1) forwards}
+@keyframes combo{0%{opacity:0;transform:scale(.4) rotate(-10deg)}15%{opacity:1;transform:scale(1.15) rotate(4deg)}25%{transform:scale(1) rotate(0)}80%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
+.toast{position:absolute;left:16px;right:16px;bottom:14px;z-index:5;display:flex;align-items:center;gap:10px;background:#f3f3ee;color:#1b1f22;font-size:14px;font-weight:500;padding:12px 14px;border-radius:14px;box-shadow:0 8px 24px rgb(0 0 0/.35);transform:translateY(140%);opacity:0;pointer-events:none}
+.toast.show{animation:toast 2.4s cubic-bezier(.2,1.2,.4,1) forwards}
+.toast svg{flex:none;width:22px;height:22px}
+.toast path{stroke-dasharray:24;stroke-dashoffset:24}
+.toast.show path{animation:draw .45s .3s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes toast{0%{transform:translateY(140%);opacity:0}15%,82%{transform:none;opacity:1}100%{transform:translateY(140%);opacity:0}}
+.veil{position:absolute;inset:0;z-index:5;background:radial-gradient(circle at 50% 46%,rgb(60 50 20/.6),rgb(8 10 12/.92) 70%);opacity:0;pointer-events:none;transition:opacity .4s}
+.veil.on{opacity:1;pointer-events:auto;cursor:pointer}
+.big{position:absolute;left:50%;top:46%;z-index:7;width:200px;height:200px;margin:-100px 0 0 -100px;filter:drop-shadow(0 0 24px rgb(255 209 102/.7));opacity:0;pointer-events:none}
+.big .rays{transform-origin:75px 75px;animation:spin 6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.big.in{animation:bigin .7s cubic-bezier(.2,1.6,.4,1) forwards}
+.big.out{animation:bigout .7s cubic-bezier(.6,0,.4,1) forwards}
+@keyframes bigin{from{opacity:0;transform:scale(.1)}to{opacity:1;transform:scale(1)}}
+@keyframes bigout{from{opacity:1;transform:none}to{opacity:0;transform:translate(var(--tx),var(--ty)) scale(.08)}}
+.wtitle{position:absolute;left:0;right:0;top:calc(46% + 110px);z-index:7;text-align:center;opacity:0;pointer-events:none}
+.wtitle b{display:block;font-size:24px;color:var(--gold)}
+.wtitle span{font-size:14px;color:#e8e2cf}
+.wtitle.show{animation:wt 2s ease-out forwards}
+@keyframes wt{0%{opacity:0;transform:translateY(10px)}20%{opacity:1;transform:none}100%{opacity:1}}
+.ctl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;width:min(560px,100%)}
+.ctl button{font:inherit;font-weight:500;font-size:15px;min-height:46px;padding:0 14px;border-radius:999px;border:0;cursor:pointer;background:light-dark(#dde3d8,#262d33);color:inherit}
+.ctl .main{background:#2c6e49;color:#fff;font-weight:700}
+.ctl .grand{background:var(--gold);color:#2a1f00;font-weight:700}
 button:focus-visible{outline:3px solid #7fb3ff;outline-offset:2px}
-.desc{width:min(520px,100%);background:light-dark(#fff,#1c2126);border-radius:16px;padding:16px 18px}
-.desc b{font-size:18px}
-.desc p{margin:6px 0 0;font-size:15px;color:light-dark(#3d454c,#c1c8ce)}
-.note{font-size:13px;color:light-dark(#6a737b,#8f98a0);text-align:center;max-width:520px;margin:0}
-@media (prefers-reduced-motion:reduce){.ic.pop,.ic.pop::after,.dot.fill,.dot.wave,.num.roll,.phone.shake,.glow.go{animation:none}.ic.draw path{animation:none;stroke-dashoffset:0}.banner.show,.stamp.hit{animation:none;opacity:1;transform:translate(-50%,-50%)}.stamp.hit{transform:rotate(-12deg)}}
+.list{width:min(560px,100%);margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.list li{background:light-dark(#fff,#1c2126);border-radius:14px;padding:12px 16px;font-size:15px;color:light-dark(#3d454c,#c1c8ce)}
+.list b{display:block;color:light-dark(#1b1f22,#f3f3ee);font-size:16px}
+.list em{font-style:normal;font-size:13px;color:light-dark(#6a737b,#8f98a0)}
+.note{font-size:13px;color:light-dark(#6a737b,#8f98a0);text-align:center;max-width:540px;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition:none!important}.big .rays{animation:none}}
 </style>
 </head>
 <body>
 <div class="band">
-  <h1>오늘 학습을 끝낸 순간</h1>
-  <p class="lead">효과를 하나 고르고 아래 버튼을 눌러 보세요. 마음에 드는 걸 앱마다 다르게 골라도 돼요.</p>
-
-  <div class="pick" id="pick" role="group" aria-label="효과 고르기"></div>
+  <h1>별 하나로 이어지는 효과들</h1>
+  <p class="lead">맞힐 때마다 별을 벌고, 오늘 끝내면 그 별들이 이번 주 칸으로 날아가고, 5일을 채우면 큰 별 하나로 모여요. 문제를 직접 눌러 보거나 아래 버튼을 눌러 보세요.</p>
 
   <div class="phone" id="phone">
-    <div class="glow" id="glow"></div>
     <canvas id="fx"></canvas>
     <h2>매일 영어</h2>
-    <div class="today" role="status"><span class="ic" id="ic" aria-hidden="true"></span><span id="tt"></span></div>
-    <div class="week"><span class="dots" id="dots" aria-hidden="true"></span><span id="wt"></span></div>
-    <div class="card"><b>마지막 문제</b>문장 만들기 1개 남았어요<div class="bar"><i id="bar"></i></div></div>
-    <div class="banner" id="ban">이번 주 목표 달성!<small>5일 채웠어요</small></div>
-    <div class="stamp" id="st1">참 잘<br>했어요<small>12월 6일</small></div>
-    <div class="stamp s2" id="st2">이번 주<br>목표<small>5/7일</small></div>
+    <div class="today" role="status"><span class="ic" id="ic" aria-hidden="true">•</span><span id="tt" class="grow"></span><span class="cnt" id="cnt" aria-label="오늘 모은 별"><span aria-hidden="true">★</span><span id="cn">0</span></span></div>
+    <div class="week"><span class="dots" id="dots" aria-hidden="true"></span><span><span class="badge" id="wb">★ </span><span id="wt"></span></span></div>
+    <div class="steps" id="steps"></div>
+    <div class="qcard">
+      <div class="qtop"><span id="qn">문제 3 / 10 · 뜻 고르기</span><span class="lv" id="lv"><i>Lv 2</i><i>Lv 3 ↑</i></span></div>
+      <div class="word">resilient</div>
+      <div class="opts" id="opts"></div>
+    </div>
+    <div class="combo" id="combo">★ 3연속!</div>
+    <div class="toast" id="toast"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="11" fill="#3fae6a"/><path d="M7 12.5l3.3 3.3L17 9" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="tm">노션에 저장했어요</span></div>
+    <div class="veil" id="veil" title="눌러서 건너뛰기"></div>
+    <svg class="big" id="big" viewBox="0 0 150 150" aria-hidden="true">
+      <defs><radialGradient id="g" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#fff6c9"/><stop offset=".55" stop-color="#ffd166"/><stop offset="1" stop-color="#e29a2b"/></radialGradient></defs>
+      <g class="rays" stroke="#ffd166" stroke-width="3" stroke-linecap="round" opacity=".55" id="rays"></g>
+      <circle cx="75" cy="75" r="44" fill="#ffd166" opacity=".18"/>
+      <path id="bigstar" fill="url(#g)" stroke="#fff3b8" stroke-width="2" stroke-linejoin="round"/>
+    </svg>
+    <div class="wtitle" id="wtl"><b>이번 주 목표 달성!</b><span>5일 동안 모은 별 <span id="wsum">47</span>개</span></div>
   </div>
 
-  <div class="ctl">
-    <button class="b1" id="go1">평소 완료 (3/7 → 4/7)</button>
-    <button class="b2" id="go2">목표 달성일 (4/7 → 5/7)</button>
+  <div class="ctl" id="ctl">
+    <button data-a="right">정답</button>
+    <button data-a="wrong">오답</button>
+    <button data-a="combo">3연속 정답</button>
+    <button data-a="step">진행 칸 채우기</button>
+    <button data-a="lv">단어 레벨 업</button>
+    <button data-a="save">저장 완료</button>
+    <button data-a="day" class="main">오늘 완료</button>
+    <button data-a="week" class="grand">주간 목표 달성</button>
+    <button data-a="reset">처음으로</button>
   </div>
 
-  <div class="desc" aria-live="polite"><b id="dn"></b><p id="dd"></p></div>
-  <p class="note">예시 화면이라 기록은 저장되지 않아요. 안드로이드 폰에서는 짧게 진동해요. '동작 줄이기'를 켜 두면 움직임 없이 색과 글자만 바뀌어요.</p>
+  <ul class="list">
+    <li><b>정답 → 별 하나</b>고른 칸이 초록으로 바뀌고 작은 별이 위쪽 ★ 칸으로 날아가요. 숫자가 하나 올라가요. <em>국어·영어·암산·제빵·면접 문제</em></li>
+    <li><b>오답 → 살짝 흔들림</b>벌은 없어요. 고른 칸만 살짝 흔들리고, 정답 칸에 점선이 그려져요. 별은 안 줘요. <em>문제 있는 모든 앱</em></li>
+    <li><b>3연속·5연속 정답</b>금색 "3연속!" 딱지가 뜨고 별이 동그랗게 터져요. 별 1개를 더 줘요. <em>암산처럼 빨리 푸는 앱에 특히</em></li>
+    <li><b>진행 칸 채우기</b>한 칸이 채워질 때 끝에서 작은 빛이 반짝해요. <em>모든 앱 위쪽 진행 칸</em></li>
+    <li><b>단어·문제 레벨 업</b>Lv 2가 위로 밀려나며 Lv 3이 금색으로 올라오고 빛이 한 번 스쳐요. <em>영어 단어, 국어 어휘</em></li>
+    <li><b>저장 완료</b>아래에서 알림이 올라오고 체크가 한 획으로 그려져요. <em>노션 저장, Claude에게 보내기, 문장·생각 저장</em></li>
+    <li><b>오늘 완료 → 별 모으기</b>오늘 모은 별들이 이번 주 오늘 칸으로 날아가 쏙 들어가요. <em>10개 앱 모두</em></li>
+    <li><b>주간 목표 달성 → 큰 별</b>화면이 어두워지고, 5일 동안 모인 별들이 가운데로 소용돌이쳐 큰 별 하나가 돼요. 빛줄기가 돌고 별비가 내린 뒤, 큰 별이 "이번 주" 옆 금별로 들어가요. 화면을 누르면 건너뛰어요. <em>10개 앱 모두, 주에 한 번</em></li>
+  </ul>
+  <p class="note">예시 화면이라 기록은 저장되지 않아요. 안드로이드 폰에서는 짧게 진동해요. '동작 줄이기'를 켜 두면 움직임 없이 색과 숫자만 바뀌어요.</p>
 </div>
 
 <script>
 {
 const $=id=>document.getElementById(id);
-const ic=$("ic"),tt=$("tt"),dotsEl=$("dots"),wt=$("wt"),ban=$("ban"),cv=$("fx"),phone=$("phone"),bar=$("bar"),glow=$("glow"),st1=$("st1"),st2=$("st2");
+const phone=$("phone"),cv=$("fx"),ic=$("ic"),tt=$("tt"),cnt=$("cnt"),cn=$("cn"),dotsEl=$("dots"),wt=$("wt"),wb=$("wb"),steps=$("steps"),opts=$("opts"),lv=$("lv"),combo=$("combo"),toast=$("toast"),veil=$("veil"),big=$("big"),wtl=$("wtl");
 const RM=matchMedia("(prefers-reduced-motion: reduce)");
-const TODAY=5, COLS=["#c6e86a","#3fae6a","#ffd166","#7fd1ff","#ff8fab","#ffffff"];
-const CHECK='<svg viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3.2 3.2L13 4.8" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-let base=3, done=false, parts=[], raf=0, timers=[], fx="confetti";
+const TODAY=5, GOLD="#ffd166", CHECK='<svg viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3.2 3.2L13 4.8" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const OPTS=["회복력 있는, 꿋꿋한","조용한, 차분한","눈에 띄는","믿을 만한"];
+let S, parts=[], raf=0, timers=[], W=0, H=0, ctx=null;
 
-const FX=[
- {id:"confetti",name:"색종이",d:"체크가 튀어나오고 체크 자리에서 색종이가 터져요. 목표 달성일에는 위에서도 쏟아지고 '이번 주 목표 달성!' 글자가 떠요. 가장 신나는 효과예요."},
- {id:"stamp",name:"도장 쾅",d:"빨간 '참 잘했어요' 도장이 화면에 쾅 찍히고 폰이 살짝 흔들려요. 목표 달성일에는 '이번 주 목표' 도장이 하나 더 찍혀요. 어릴 때 받던 칭찬 도장 느낌이에요."},
- {id:"firework",name:"불꽃놀이",d:"짙은 화면 위로 불꽃이 올라가서 터져요. 평소에는 2발, 목표 달성일에는 5발이 터져요. 하루 마무리 느낌이라 저녁에 공부할 때 잘 어울려요."},
- {id:"stars",name:"별 모으기",d:"체크에서 별들이 날아가 이번 주 오늘 칸에 쏙 들어가요. 오늘 한 공부가 이번 주 기록으로 쌓이는 모습이에요. 목표 달성일에는 5개 점이 차례로 물결쳐요."},
- {id:"glow",name:"잔잔한 빛",d:"체크가 한 획으로 그려지고 초록 빛이 은은하게 퍼졌다 사라져요. 요란하지 않아서 매일 봐도 질리지 않는 효과예요. 목표 달성일에는 점들이 물결치고 글자가 떠요."}
-];
-$("pick").innerHTML=FX.map(f=>`<button data-fx="${f.id}">${f.name}</button>`).join("");
-$("pick").addEventListener("click",e=>{const b=e.target.closest("button"); if(!b)return; fx=b.dataset.fx; syncPick(); reset(3);});
-function syncPick(){ for(const b of $("pick").children){ const on=b.dataset.fx===fx; b.classList.toggle("on",on); b.setAttribute("aria-pressed",on);} const f=FX.find(x=>x.id===fx); $("dn").textContent=f.name; $("dd").textContent=f.d; }
+/* 큰 별 모양과 빛줄기 */
+const sp=(cx,cy,R,r)=>{let d="";for(let k=0;k<10;k++){const a=k*Math.PI/5-Math.PI/2,rr=k%2?r:R;d+=(k?"L":"M")+(cx+Math.cos(a)*rr).toFixed(1)+" "+(cy+Math.sin(a)*rr).toFixed(1);}return d+"Z";};
+$("bigstar").setAttribute("d",sp(75,75,46,20));
+$("rays").innerHTML=Array.from({length:16},(_,i)=>{const a=i*Math.PI/8,r1=54,r2=i%2?66:74;return `<line x1="${75+Math.cos(a)*r1}" y1="${75+Math.sin(a)*r1}" x2="${75+Math.cos(a)*r2}" y2="${75+Math.sin(a)*r2}"/>`}).join("");
 
-function render(n,fillToday){
-  dotsEl.innerHTML="";
-  for(let i=0;i<7;i++){
-    const d=document.createElement("span"); d.className="dot";
-    if(i<TODAY ? i<base : (i===TODAY&&fillToday)) d.classList.add("on");
-    if(i===TODAY) d.classList.add("now");
-    if(i>TODAY) d.style.opacity=".25";
-    dotsEl.append(d);
-  }
-  wt.innerHTML="";
-  const s=document.createElement("span"); s.textContent="이번 주 ";
-  const num=document.createElement("span"); num.className="num"; num.id="num"; num.textContent=n;
-  const r=document.createElement("span"); r.textContent="/7일 · "+(n>=5?"목표 5일 달성!":"목표 5일");
-  wt.append(s,num,r);
-}
 function later(f,ms){ timers.push(setTimeout(f,ms)); }
-function reset(b){
-  base=b; done=false; timers.forEach(clearTimeout); timers=[]; parts=[];
-  cancelAnimationFrame(raf); const c=cv.getContext("2d"); c.clearRect(0,0,cv.width,cv.height);
-  ic.className="ic"; ic.textContent="•";
-  tt.textContent="오늘 12/6 · 하는 중 · 9문제 풀었어요";
-  bar.style.width="90%";
-  for(const el of [ban,st1,st2]) el.classList.remove("show","hit");
-  glow.classList.remove("go"); phone.classList.remove("shake");
-  render(base,false);
-}
+function restart(el,c){ el.classList.remove(c); void el.offsetWidth; el.classList.add(c); }
+function buzz(p){ try{ navigator.vibrate&&navigator.vibrate(p); }catch(e){} }
 
-/* ---- canvas particles ---- */
-let W=0,H=0,ctx=null;
-function sizeCanvas(){ const r=phone.getBoundingClientRect(), dpr=devicePixelRatio||1; W=r.width; H=r.height; cv.width=W*dpr; cv.height=H*dpr; ctx=cv.getContext("2d"); ctx.setTransform(dpr,0,0,dpr,0,0); }
-function at(el){ const r=phone.getBoundingClientRect(), o=el.getBoundingClientRect(); return {x:o.left-r.left+o.width/2, y:o.top-r.top+o.height/2}; }
-function run(){
-  cancelAnimationFrame(raf);
-  const step=()=>{
-    ctx.clearRect(0,0,W,H);
-    parts=parts.filter(p=>p.life<p.max);
-    for(const p of parts){ p.life++; p.tick(p); }
-    if(parts.length) raf=requestAnimationFrame(step); else ctx.clearRect(0,0,W,H);
-  };
-  raf=requestAnimationFrame(step);
+function reset(){
+  timers.forEach(clearTimeout); timers=[]; parts=[]; cancelAnimationFrame(raf); if(ctx) ctx.clearRect(0,0,W,H);
+  S={stars:0,streak:0,step:2,base:3,done:false,lv:false,res:[1,1]};
+  ic.className="ic"; ic.textContent="•"; tt.textContent="오늘 12/6 · 하는 중";
+  cn.textContent="0"; wb.classList.remove("show"); lv.classList.remove("up");
+  for(const el of [combo,toast,wtl]) el.classList.remove("show");
+  veil.classList.remove("on"); big.classList.remove("in","out");
+  renderWeek(false); renderSteps(); renderOpts();
 }
-function paper(p){ p.vy+=.18; p.vx*=.985; p.x+=p.vx; p.y+=p.vy; p.rot+=p.vr;
-  ctx.save(); ctx.globalAlpha=Math.max(0,1-p.life/p.max); ctx.translate(p.x,p.y); ctx.rotate(p.rot);
-  ctx.fillStyle=p.col; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.rot*2))+1); ctx.restore(); }
-function confetti(big){
-  const {x,y}=at(ic), n=big?150:70;
-  for(let i=0;i<n;i++){ const a=-Math.PI/2+(Math.random()-.5)*Math.PI*1.5, sp=4+Math.random()*(big?9:6);
-    parts.push({x,y,vx:Math.cos(a)*sp+2,vy:Math.sin(a)*sp,w:5+Math.random()*5,h:3+Math.random()*4,rot:Math.random()*6,vr:(Math.random()-.5)*.4,col:COLS[i%6],life:0,max:70+Math.random()*40,tick:paper}); }
-  if(big) for(let i=0;i<90;i++) parts.push({x:Math.random()*W,y:-10-Math.random()*80,vx:(Math.random()-.5)*2,vy:2+Math.random()*3,w:5+Math.random()*5,h:3+Math.random()*4,rot:Math.random()*6,vr:(Math.random()-.5)*.3,col:COLS[i%6],life:0,max:110+Math.random()*40,tick:paper});
-  run();
+function renderWeek(today){
+  dotsEl.innerHTML="";
+  for(let i=0;i<7;i++){ const d=document.createElement("span"); d.className="dot";
+    if(i<TODAY? i<S.base : (i===TODAY&&today)) d.classList.add("on");
+    if(i===TODAY) d.classList.add("now"); if(i>TODAY) d.style.opacity=".25"; dotsEl.append(d); }
+  const n=S.base+(today?1:0); wt.textContent="이번 주 "+n+"/7일 · "+(n>=5?"목표 달성!":"목표 5일");
 }
-function spark(p){ p.vy+=.06; p.vx*=.97; p.vy*=.97; p.x+=p.vx; p.y+=p.vy;
-  const a=Math.max(0,1-p.life/p.max); ctx.globalAlpha=a; ctx.fillStyle=p.col; ctx.beginPath(); ctx.arc(p.x,p.y,p.r*(.6+a*.6),0,7); ctx.fill(); ctx.globalAlpha=1; }
-function rocket(p){ p.y+=p.vy; p.vy*=.965;
-  ctx.fillStyle="#fff"; ctx.globalAlpha=.9; ctx.fillRect(p.x-1,p.y,2,10); ctx.globalAlpha=1;
-  if(p.life>=p.max-1){ const col=p.col;
-    for(let i=0;i<60;i++){ const a=i/60*Math.PI*2, sp=2.2+Math.random()*2.6;
-      parts.push({x:p.x,y:p.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:2.2,col:i%5?col:"#fff",life:0,max:55+Math.random()*25,tick:spark}); } } }
-function fireworks(big){
-  const n=big?5:2;
-  for(let i=0;i<n;i++) later(()=>{ parts.push({x:W*(.2+Math.random()*.6),y:H,vy:-(9+Math.random()*3),col:COLS[(i*2)%5],life:0,max:38+Math.random()*10,tick:rocket}); run(); }, i*380);
-}
-function star(p){ const t=Math.min(1,p.life/p.max), e=1-Math.pow(1-t,3);
+function renderSteps(){ steps.innerHTML=Array.from({length:10},(_,i)=>`<span class="${i<S.res.length?(S.res[i]?"ok":"no"):i===S.res.length?"now":""}"></span>`).join(""); $("qn").textContent=`문제 ${Math.min(S.res.length+1,10)} / 10 · 뜻 고르기`; }
+function renderOpts(){ opts.innerHTML=OPTS.map((o,i)=>`<button data-i="${i}">${o}</button>`).join(""); }
+
+/* 캔버스 */
+function size(){ const r=phone.getBoundingClientRect(),d=devicePixelRatio||1; W=r.width;H=r.height; cv.width=W*d; cv.height=H*d; ctx=cv.getContext("2d"); ctx.setTransform(d,0,0,d,0,0); }
+function at(el){ const r=phone.getBoundingClientRect(),o=el.getBoundingClientRect(); return {x:o.left-r.left+o.width/2,y:o.top-r.top+o.height/2}; }
+function loop(){ cancelAnimationFrame(raf); const f=()=>{ ctx.clearRect(0,0,W,H); parts=parts.filter(p=>p.life<p.max); for(const p of parts){p.life++; if(p.life>0)p.tick(p);} if(parts.length) raf=requestAnimationFrame(f); else ctx.clearRect(0,0,W,H); }; raf=requestAnimationFrame(f); }
+function drawStar(x,y,R,rot,col,a){ ctx.save(); ctx.translate(x,y); ctx.rotate(rot); ctx.globalAlpha=a; ctx.fillStyle=col; ctx.beginPath(); for(let k=0;k<10;k++){const r=k%2?R*.42:R,an=k*Math.PI/5-Math.PI/2; ctx.lineTo(Math.cos(an)*r,Math.sin(an)*r);} ctx.fill(); ctx.restore(); }
+/* 곡선으로 날아가는 별 */
+function fly(p){ const t=Math.min(1,p.life/p.max), e=p.ease?p.ease(t):1-Math.pow(1-t,3);
   const x=(1-e)*(1-e)*p.x0+2*(1-e)*e*p.cx+e*e*p.x1, y=(1-e)*(1-e)*p.y0+2*(1-e)*e*p.cy+e*e*p.y1;
-  ctx.save(); ctx.translate(x,y); ctx.rotate(t*6); ctx.globalAlpha=t>.92?(1-t)*12:1; ctx.fillStyle=p.col; ctx.beginPath();
-  for(let k=0;k<10;k++){ const r=k%2?3:7.5, a=k*Math.PI/5-Math.PI/2; ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r); }
-  ctx.fill(); ctx.restore(); }
-function stars(){
-  const s=at(ic), d=at(dotsEl.children[TODAY]);
-  for(let i=0;i<9;i++) parts.push({x0:s.x,y0:s.y,x1:d.x,y1:d.y,cx:s.x+40+Math.random()*180,cy:s.y-60-Math.random()*90,col:i%3?"#ffd166":"#c6e86a",life:-i*4,max:46,tick:star});
-  run();
-}
-function waveDots(start){ [...dotsEl.children].slice(0,TODAY+1).forEach((d,i)=>later(()=>{ if(!d.classList.contains("on"))return; d.classList.remove("wave","fill"); void d.offsetWidth; d.classList.add("wave"); }, start+i*90)); }
+  if(p.trail){ ctx.globalAlpha=.25; ctx.fillStyle=p.col; ctx.beginPath(); ctx.arc(x,y,p.R*.5,0,7); ctx.fill(); }
+  drawStar(x,y,p.R*(p.shrink?1-.5*t:1),t*6,p.col,t>.9?(1-t)*10:1); if(t>=1&&p.done){p.done();p.done=null;} }
+function burst(p){ p.vy+=.12; p.vx*=.97; p.vy*=.97; p.x+=p.vx; p.y+=p.vy; drawStar(p.x,p.y,p.R,p.life*.1,p.col,Math.max(0,1-p.life/p.max)); }
+function sendStar(from,to,o={}){ parts.push(Object.assign({x0:from.x,y0:from.y,x1:to.x,y1:to.y,cx:(from.x+to.x)/2+(Math.random()-.5)*120,cy:Math.min(from.y,to.y)-40-Math.random()*60,R:7,col:GOLD,life:0,max:40,tick:fly},o)); loop(); }
+function ring(c,n,sp,max,R){ for(let i=0;i<n;i++){const a=i/n*Math.PI*2; parts.push({x:c.x,y:c.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,R:R||5,col:i%3?GOLD:"#fff",life:0,max:max||40,tick:burst});} loop(); }
+function addStar(){ S.stars++; cn.textContent=S.stars; restart(cnt,"bump"); }
 
-function celebrate(){
-  if(done) return; done=true;
-  const n=base+1, goal=n===5;
-  bar.style.width="100%";
-  ic.className="ic on"; ic.innerHTML=CHECK;
+/* 순간들 */
+function answer(i,right){
+  if(S.res.length>=10) S.res=[];
+  const b=opts.children[i]; size();
+  if(right){ b.classList.add("right"); S.streak++; S.res.push(1); buzz(15);
+    if(!RM.matches) sendStar(at(b),at(cnt),{done:addStar}); else addStar();
+    if(S.streak%3===0) later(()=>{ restart(combo,"show"); if(!RM.matches) ring(at(combo),12,4.5); later(addStar,300); buzz([20,40,20]); },350);
+  } else { b.classList.add("wrong"); restart(b,"shake"); S.streak=0; S.res.push(0); buzz(40);
+    later(()=>opts.children[0].classList.add("hint"),300); }
+  renderSteps(); flashStep();
+  later(renderOpts,1100);
+}
+function flashStep(){ const s=steps.children[S.res.length-1]; if(s) restart(s,"flash"); }
+function step(){ S.res.push(1); renderSteps(); flashStep(); }
+function lvUp(){ lv.classList.remove("up"); void lv.offsetWidth; lv.classList.add("up"); size(); if(!RM.matches) later(()=>ring(at(lv),8,3,30,4),250); buzz(20); }
+function save(){ restart(toast,"show"); buzz(15); }
+function dayDone(after){
+  if(S.done) return after&&after(); S.done=true; size();
+  ic.className="ic on"; ic.innerHTML=CHECK; restart(ic,"pop");
   tt.textContent="오늘 12/6 · 완료 · 10문제 · 6분";
-  render(n,true);
-  if(RM.matches){ if(fx==="stamp"){ st1.classList.add("hit"); if(goal) st2.classList.add("hit"); } else if(goal) ban.classList.add("show"); return; }
-  sizeCanvas();
-  const today=dotsEl.children[TODAY], fillDot=ms=>later(()=>{ today.classList.add("fill"); const num=$("num"); if(num) num.classList.add("roll"); },ms);
-  if(fx==="confetti"){ ic.classList.add("pop"); confetti(goal); fillDot(250); if(goal) later(()=>ban.classList.add("show"),350); }
-  if(fx==="stamp"){ later(()=>{ st1.classList.add("hit"); later(()=>phone.classList.add("shake"),300); },150); fillDot(500);
-    if(goal) later(()=>{ phone.classList.remove("shake"); void phone.offsetWidth; st2.classList.add("hit"); later(()=>phone.classList.add("shake"),300); },850); }
-  if(fx==="firework"){ ic.classList.add("pop"); fireworks(goal); fillDot(300); if(goal) later(()=>ban.classList.add("show"),1500); }
-  if(fx==="stars"){ ic.classList.add("pop"); today.classList.remove("on"); stars(); later(()=>{ today.classList.add("on","fill"); const num=$("num"); if(num) num.classList.add("roll"); },900); if(goal){ waveDots(1300); later(()=>ban.classList.add("show"),1700); } }
-  if(fx==="glow"){ ic.classList.add("draw"); const p=at(ic); glow.style.setProperty("--gx",p.x+"px"); glow.style.setProperty("--gy",p.y+"px"); glow.classList.add("go"); fillDot(450); if(goal){ waveDots(800); later(()=>ban.classList.add("show"),1200); } }
-  try{ navigator.vibrate&&navigator.vibrate(fx==="stamp"?[60]:goal?[30,60,30,60,80]:[25,50,40]); }catch(e){}
+  const n=Math.max(S.stars,9); if(S.stars<9){ S.stars=9; cn.textContent=9; }
+  const to=at(dotsEl.children[TODAY]), from=at(cnt);
+  const land=()=>{ renderWeek(true); const d=dotsEl.children[TODAY]; d.classList.add("fill"); buzz([25,50,40]); if(after) later(after,500); };
+  if(RM.matches) return land();
+  for(let i=0;i<n;i++) sendStar(from,to,{life:-i*3,max:42,R:6,cx:from.x-40-Math.random()*120,cy:from.y-50-Math.random()*70,shrink:true});
+  later(()=>{ cn.textContent="0"; },150);
+  later(land,42*16+n*3*16);
 }
+function weekDone(){
+  if(S.base<4) S.base=4;
+  if(!S.done) return dayDone(weekDone);
+  size(); veil.classList.add("on"); buzz([30,60,30,60,120]);
+  const c={x:W/2,y:H*.46}, dots=[...dotsEl.children].slice(0,TODAY+1);
+  if(RM.matches){ big.classList.add("in"); wtl.classList.add("show"); later(finishWeek,1600); return; }
+  /* 1) 채운 날마다 별이 솟아 가운데로 소용돌이 */
+  let k=0;
+  dots.forEach((d,di)=>{ const p=at(d); d.classList.add("gold");
+    for(let j=0;j<12;j++,k++){ const a=Math.random()*Math.PI*2, r=70+Math.random()*60;
+      parts.push({x0:p.x,y0:p.y,cx:c.x+Math.cos(a)*r*1.6,cy:c.y+Math.sin(a)*r,x1:c.x,y1:c.y,R:6+Math.random()*5,col:j%4?GOLD:"#fff",life:-(di*6+j*2),max:66,trail:true,shrink:true,ease:t=>t*t*(3-2*t),tick:fly}); } });
+  loop();
+  /* 2) 큰 별 등장 + 터짐 */
+  later(()=>{ big.classList.remove("out"); restart(big,"in"); ring(c,28,7.5,70,7); ring(c,16,4,60,5); later(()=>ring(c,20,5.5,60,5),300); },1250);
+  later(()=>{ wtl.classList.add("show"); },1600);
+  /* 3) 별비 */
+  later(()=>{ for(let i=0;i<46;i++) parts.push({x:Math.random()*W,y:-10-Math.random()*H*.6,vx:(Math.random()-.5)*.6,vy:2+Math.random()*2.5,R:3+Math.random()*3,col:i%4?GOLD:"#fff",life:0,max:120,tick:p=>{p.x+=p.vx;p.y+=p.vy;drawStar(p.x,p.y,p.R,p.life*.05,p.col,Math.max(0,1-p.life/p.max));}}); loop(); },1700);
+  later(finishWeek,3500);
+}
+function finishWeek(){
+  if(!veil.classList.contains("on")) return;
+  const r=phone.getBoundingClientRect(), b=wb.getBoundingClientRect();
+  wb.classList.add("show");
+  const tb=wb.getBoundingClientRect(), tx=tb.left-r.left+6-W/2, ty=tb.top-r.top+9-H*.46;
+  big.style.setProperty("--tx",tx+"px"); big.style.setProperty("--ty",ty+"px");
+  wb.classList.remove("show");
+  big.classList.remove("in"); restart(big,"out"); wtl.classList.remove("show");
+  later(()=>{ veil.classList.remove("on"); wb.classList.add("show"); for(const d of dotsEl.children) d.classList.remove("gold"); },650);
+}
+veil.addEventListener("click",()=>{ timers.forEach(clearTimeout); timers=[]; parts=[]; finishWeek(); });
 
-$("go1").addEventListener("click",()=>{ reset(3); later(celebrate,150); });
-$("go2").addEventListener("click",()=>{ reset(4); later(celebrate,150); });
-syncPick(); reset(3);
+opts.addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b||opts.querySelector(".right,.wrong")) return; answer(+b.dataset.i,b.dataset.i==="0"); });
+$("ctl").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; const a=b.dataset.a;
+  if(a==="reset") return reset();
+  if(veil.classList.contains("on")) return;
+  if(a==="right") answer(0,true);
+  if(a==="wrong") answer(2,false);
+  if(a==="combo"){ S.streak=S.streak%3===2?S.streak:2; answer(0,true); }
+  if(a==="step") step();
+  if(a==="lv") lvUp();
+  if(a==="save") save();
+  if(a==="day"){ if(S.done) reset(); later(()=>dayDone(),50); }
+  if(a==="week"){ reset(); S.base=4; renderWeek(false); later(weekDone,50); }
+});
+reset();
 }
 </script>
 </body>

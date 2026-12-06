@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>완료 축하 효과 예시</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* VOICE: 짧고 기분 좋은 보상. 1~2초 안에 끝나고 공부 흐름을 막지 않음
+   IDEA: 실제 매일 앱의 맨 위 '오늘 완료' 줄과 '이번 주' 점을 그대로 옮겨 와서, 끝나는 순간만 재생
+   PICTURE: 폰 크기 앱 화면 하나. 체크가 튀고, 색종이가 터지고, 오늘 점이 채워짐
+   COLOUR and TYPE: 매일 영어의 짙은 바탕 + 연두 강조, IBM Plex Sans KR
+   LAYOUT: 위에 앱 화면, 아래에 눌러 볼 버튼 두 개와 설명 */
+:root{color-scheme:light dark;--bg:light-dark(#eef1ea,#14181c);--app:#1d2226;--ink:#f3f3ee;--muted:#a3abb3;--acc:#c6e86a;--done:#3fae6a;--rule:#3a424a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:light-dark(#1b1f22,#eef0ee);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,4vw,48px) max(5vw,16px);display:grid;gap:20px;justify-items:center}
+h1{font-size:clamp(26px,5vw,36px);line-height:1.1;margin:0;text-wrap:balance;text-align:center}
+.lead{margin:0;max-width:520px;text-align:center;color:light-dark(#4b545c,#aab2b9)}
+.phone{position:relative;width:min(380px,100%);background:var(--app);color:var(--ink);border-radius:28px;padding:28px 22px 26px;box-shadow:0 20px 50px rgb(0 0 0/.25);overflow:hidden}
+.phone h2{font-size:30px;font-weight:700;margin:0 0 6px}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.today{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:500;margin-bottom:8px;position:relative}
+.ic{position:relative;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;flex:none;font-size:13px;font-weight:700;box-shadow:inset 0 0 0 1.5px currentColor;opacity:.6;transition:background .2s,color .2s,opacity .2s}
+.ic.on{background:var(--done);color:#fff;box-shadow:none;opacity:1}
+.ic.pop{animation:pop .55s cubic-bezier(.2,1.6,.4,1)}
+.ic.pop::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--done);animation:ring .7s ease-out forwards}
+@keyframes pop{0%{transform:scale(.3)}60%{transform:scale(1.45)}100%{transform:scale(1)}}
+@keyframes ring{from{transform:scale(1);opacity:1}to{transform:scale(3.2);opacity:0}}
+.week{display:flex;align-items:center;gap:10px;font-size:14px}
+.dots{display:inline-flex;gap:6px}
+.dot{width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 1.5px currentColor;opacity:.55}
+.dot.on{background:var(--done);box-shadow:none;opacity:1}
+.dot.now{outline:1.5px solid currentColor;outline-offset:2px}
+.dot.fill{animation:fill .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes fill{0%{transform:scale(.2)}55%{transform:scale(1.9)}100%{transform:scale(1)}}
+.num{display:inline-block}
+.num.roll{animation:roll .45s ease-out}
+@keyframes roll{0%{transform:translateY(60%);opacity:0}100%{transform:none;opacity:1}}
+.card{margin-top:22px;border-top:1px solid var(--rule);padding-top:18px;color:var(--muted);font-size:14px}
+.card b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
+.bar{height:6px;background:var(--rule);border-radius:9px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;width:90%;background:var(--acc);transition:width .5s}
+.banner{position:absolute;left:50%;top:44%;z-index:4;transform:translate(-50%,-50%) scale(.6);opacity:0;background:var(--acc);color:#16200a;font-weight:700;font-size:20px;padding:14px 22px;border-radius:18px;white-space:nowrap;box-shadow:0 10px 30px rgb(0 0 0/.35);pointer-events:none}
+.banner.show{animation:ban 2.2s cubic-bezier(.2,1.4,.4,1) forwards}
+.banner small{display:block;font-size:13px;font-weight:500;text-align:center}
+@keyframes ban{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}25%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:min(520px,100%)}
+button{font:inherit;font-weight:700;font-size:16px;min-height:48px;padding:0 20px;border-radius:999px;border:0;cursor:pointer;flex:1 1 200px}
+.b1{background:#2c6e49;color:#fff}.b2{background:#c6e86a;color:#16200a}
+.b3{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor;flex:0 1 auto;font-weight:500}
+button:focus-visible{outline:3px solid #7fb3ff;outline-offset:2px}
+ul{margin:0;padding-left:1.2em;max-width:520px;font-size:15px;color:light-dark(#3d454c,#c1c8ce)}
+li{margin:4px 0}
+.note{font-size:13px;color:light-dark(#6a737b,#8f98a0);text-align:center;max-width:520px;margin:0}
+@media (prefers-reduced-motion:reduce){.ic.pop,.ic.pop::after,.dot.fill,.num.roll{animation:none}.banner.show{animation:none;opacity:1;transform:translate(-50%,-50%)}}
+</style>
+</head>
+<body>
+<div class="band">
+  <h1>오늘 학습을 끝낸 순간</h1>
+  <p class="lead">매일 앱 맨 위 '오늘 완료' 줄에 붙일 축하 효과 예시예요. 아래 버튼으로 두 가지 경우를 눌러 보세요.</p>
+
+  <div class="phone" id="phone">
+    <canvas id="fx"></canvas>
+    <h2>매일 영어</h2>
+    <div class="today" role="status"><span class="ic" id="ic" aria-hidden="true"></span><span id="tt">오늘 12/6 · 하는 중 · 9문제 풀었어요</span></div>
+    <div class="week"><span class="dots" id="dots" aria-hidden="true"></span><span id="wt"></span></div>
+    <div class="card"><b>마지막 문제</b>문장 만들기 1개 남았어요<div class="bar"><i id="bar"></i></div></div>
+    <div class="banner" id="ban">🎉 이번 주 목표 달성!<small>5일 채웠어요</small></div>
+  </div>
+
+  <div class="ctl">
+    <button class="b1" id="go1">평소 완료 (3/7 → 4/7)</button>
+    <button class="b2" id="go2">목표 달성일 (4/7 → 5/7)</button>
+    <button class="b3" id="reset">처음으로</button>
+  </div>
+
+  <ul>
+    <li><b>체크가 튀어나와요.</b> 동그라미가 커졌다 돌아오고, 초록 고리가 퍼져요.</li>
+    <li><b>색종이가 터져요.</b> 체크 자리에서 1.5초쯤. 앱마다 자기 색으로 바꿔요.</li>
+    <li><b>이번 주 점이 채워지고</b> 숫자가 하나 올라가요.</li>
+    <li><b>5일째 되는 날은 더 크게:</b> 색종이 두 배 + "이번 주 목표 달성!" 글자.</li>
+    <li>공부를 끝낸 그 순간에만 나와요. 앱을 다시 열 땐 안 나와요. 안드로이드는 짧게 진동도 해요.</li>
+  </ul>
+  <p class="note">예시 화면이라 기록은 저장되지 않아요. 폰에서 '동작 줄이기'를 켜 두면 움직임 없이 색만 바뀌어요.</p>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const ic=$("ic"),tt=$("tt"),dotsEl=$("dots"),wt=$("wt"),ban=$("ban"),cv=$("fx"),phone=$("phone"),bar=$("bar");
+const RM=matchMedia("(prefers-reduced-motion: reduce)");
+const TODAY=5; // 토요일 칸(월=0)
+let base=3, done=false, parts=[], raf=0;
+
+function render(n,fillToday){
+  dotsEl.innerHTML="";
+  for(let i=0;i<7;i++){
+    const d=document.createElement("span"); d.className="dot";
+    const on=i<TODAY ? i<base : (i===TODAY&&fillToday);
+    if(on) d.classList.add("on");
+    if(i===TODAY) d.classList.add("now");
+    if(i>TODAY) d.style.opacity=".25";
+    dotsEl.append(d);
+  }
+  wt.innerHTML="";
+  const s=document.createElement("span"); s.textContent="이번 주 ";
+  const num=document.createElement("span"); num.className="num"; num.id="num"; num.textContent=n;
+  const r=document.createElement("span"); r.textContent="/7일 · "+(n>=5?"목표 5일 달성!":"목표 5일");
+  wt.append(s,num,r);
+}
+
+function reset(b){
+  base=b??base; done=false;
+  ic.className="ic"; ic.textContent="•";
+  tt.textContent="오늘 12/6 · 하는 중 · 9문제 풀었어요";
+  bar.style.width="90%"; ban.classList.remove("show");
+  render(base,false);
+}
+
+function confetti(big){
+  const r=phone.getBoundingClientRect(), dpr=devicePixelRatio||1;
+  cv.width=r.width*dpr; cv.height=r.height*dpr;
+  const c=cv.getContext("2d"); c.setTransform(dpr,0,0,dpr,0,0);
+  const o=ic.getBoundingClientRect(), x0=o.left-r.left+o.width/2, y0=o.top-r.top+o.height/2;
+  const cols=["#c6e86a","#3fae6a","#ffd166","#7fd1ff","#ff8fab","#ffffff"];
+  const n=big?150:70;
+  for(let i=0;i<n;i++){
+    const a=-Math.PI/2+(Math.random()-.5)*Math.PI*1.5, sp=4+Math.random()*(big?9:6);
+    parts.push({x:x0,y:y0,vx:Math.cos(a)*sp+(big?1.5:2),vy:Math.sin(a)*sp,w:5+Math.random()*5,h:3+Math.random()*4,
+      rot:Math.random()*6,vr:(Math.random()-.5)*.4,col:cols[i%cols.length],life:0,max:70+Math.random()*40});
+  }
+  if(big){ // 화면 위에서 쏟아지는 두 번째 줄기
+    for(let i=0;i<90;i++) parts.push({x:Math.random()*r.width,y:-10-Math.random()*80,vx:(Math.random()-.5)*2,vy:2+Math.random()*3,
+      w:5+Math.random()*5,h:3+Math.random()*4,rot:Math.random()*6,vr:(Math.random()-.5)*.3,col:cols[i%cols.length],life:0,max:110+Math.random()*40});
+  }
+  cancelAnimationFrame(raf);
+  const W=r.width,H=r.height;
+  const step=()=>{
+    c.clearRect(0,0,W,H);
+    parts=parts.filter(p=>p.life<p.max);
+    for(const p of parts){
+      p.life++; p.vy+=.18; p.vx*=.985; p.x+=p.vx; p.y+=p.vy; p.rot+=p.vr;
+      c.save(); c.globalAlpha=Math.max(0,1-p.life/p.max); c.translate(p.x,p.y); c.rotate(p.rot);
+      c.fillStyle=p.col; c.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.rot*2))+1); c.restore();
+    }
+    if(parts.length) raf=requestAnimationFrame(step); else c.clearRect(0,0,W,H);
+  };
+  raf=requestAnimationFrame(step);
+}
+
+function celebrate(){
+  if(done) return; done=true;
+  const n=base+1, goal=n===5;
+  bar.style.width="100%";
+  ic.className="ic on"; ic.textContent="✓";
+  tt.textContent="오늘 12/6 · 완료 · 10문제 · 6분";
+  render(n,true);
+  if(RM.matches){ if(goal) ban.classList.add("show"); return; }
+  void ic.offsetWidth; ic.classList.add("pop");
+  confetti(goal);
+  setTimeout(()=>{
+    const d=dotsEl.children[TODAY]; d.classList.add("fill");
+    const num=$("num"); if(num) num.classList.add("roll");
+  },250);
+  if(goal) setTimeout(()=>ban.classList.add("show"),350);
+  try{ navigator.vibrate&&navigator.vibrate(goal?[30,60,30,60,80]:[25,50,40]); }catch(e){}
+}
+
+$("go1").addEventListener("click",()=>{reset(3); requestAnimationFrame(()=>setTimeout(celebrate,120));});
+$("go2").addEventListener("click",()=>{reset(4); requestAnimationFrame(()=>setTimeout(celebrate,120));});
+$("reset").addEventListener("click",()=>reset(3));
+reset(3);
+}
+</script>
+</body>
+</html>

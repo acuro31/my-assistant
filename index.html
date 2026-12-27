@@ -143,7 +143,7 @@
 </head>
 <body>
 <header>
-  <h1>가나디 비서<small>v22</small></h1>
+  <h1>가나디 비서<small>v23</small></h1>
   <button id="gear" class="icon" aria-label="설정">⚙️</button>
 </header>
 
@@ -335,7 +335,14 @@ async function act(btn, busyText, fn) {
 // ───── 짧은 대답은 앱이 바로 처리 ─────
 // 카드가 떠 있을 때 "응/취소/되돌려"는 AI에게 보내지 않고 그 카드의 버튼을 대신 눌러 줌
 // (보내면 새 메시지라서 카드가 먼저 잠겨, "버튼을 눌러 주세요"라는 안내가 소용없어짐)
-const YES = /^(응|ㅇㅇ|어|그래|좋아|네|넹|오케이|ok|저장해|저장해줘|저장|지워|지워줘|바꿔|바꿔줘|응 (저장해|지워|지워줘|바꿔줘))[!.~ ]*$/i;
+const YES = /^(응|ㅇㅇ|어|그래|좋아|네|넹|오케이|ok)[!.~ ]*$/i;
+// "저장해·지워줘·바꿔줘·완료"는 그 일을 하는 카드에서만 버튼을 누름 (저장 카드에 "지워줘"라고 했는데 저장되지 않게)
+const SAY = {
+  save: /^(응 ?)?저장(해|해줘|할게)?[!.~ ]*$/,
+  delete: /^(응 ?)?(지워|지워줘|삭제|삭제해|삭제해줘)[!.~ ]*$/,
+  update: /^(응 ?)?(바꿔|바꿔줘|수정해|수정해줘)[!.~ ]*$/,
+  complete: /^(응 ?)?완료(해|해줘|했어)?[!.~ ]*$/,
+};
 const NO = /^(취소|아니|아니야|됐어|그만|안 해)[!.~ ]*$/;
 const UNDO = /^(되돌려|되돌려줘|취소해줘|취소|방금 (거|것) (지워|지워줘|취소해줘))[!.~ ]*$/;
 
@@ -351,7 +358,16 @@ function quickReply(text, fromInput) {
   const card = [...document.querySelectorAll('.card.live:not(.keep)')].pop();
   if (card) {
     const [cancel, go] = card.querySelectorAll('.actions > .btn');
-    if (YES.test(text)) return press(go, `👉 [${go && go.textContent}]을 눌렀어요.`);
+    const said = Object.keys(SAY).find(k => SAY[k].test(text));
+    const kind = go && go.dataset.act;
+    if (YES.test(text) || (said && said === kind)) return press(go, `👉 [${go && go.textContent}]을 눌렀어요.`);
+    if (said === 'delete' && kind === 'save') return press(cancel, '👉 저장하지 않고 [취소]를 눌렀어요.');
+    if (said && kind && !busy) { // 말과 카드가 다르면 아무것도 누르지 않고 물어봄
+      bubble('me', text);
+      if (fromInput) { input.value = ''; clearShared(); autosize(); }
+      bubble('note', `이 카드는 [${go.textContent}] 카드예요. 맞으면 버튼을 눌러 주세요.`);
+      return true;
+    }
     if (NO.test(text)) return press(cancel, '👉 [취소]를 눌렀어요.');
     return false;
   }
@@ -493,6 +509,7 @@ function itemView(it, rerender, removeItem) {
 function saveCard(items) {
   const head = el('div', 'card-title'), list = el('div');
   const go = button('btn primary'), cancel = button('btn secondary', '취소');
+  go.dataset.act = 'save';
   const render = () => {
     head.textContent = items.length > 1 ? `${items.length}개를 저장할까요?` : '이렇게 저장할까요?';
     list.replaceChildren(...items.map((it, i) => itemView(it, render, () => { items.splice(i, 1); render(); })));
@@ -562,6 +579,7 @@ function pickCard(cands, o) {
   const many = cands.length > 5; // 많으면 실수로 다 지우지 않게 처음엔 모두 해제
   cands.forEach(c => { c.on = !many && !o.startOff; });
   const go = button('btn ' + o.btnClass), cancel = button('btn secondary', '취소');
+  go.dataset.act = o.action;
   const update = () => {
     const n = cands.filter(c => c.on).length;
     go.textContent = n ? o.label(n) : (o.idle || '골라 주세요');

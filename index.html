@@ -84,6 +84,8 @@
     width: 100%; min-height: 48px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--bg);
   }
   .field textarea { padding: 12px 14px; resize: vertical; }
+  .check > span { min-width: 0; flex: 1; }
+  .memo1 { display: block; font-size: 14px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .check { display: flex; gap: 12px; align-items: flex-start; padding: 14px 0; border-top: 1px solid var(--line); line-height: 1.45; }
   .check:first-of-type { border-top: 0; }
   .check input { width: 22px; height: 22px; margin: 1px 0 0; flex: none; accent-color: var(--primary); }
@@ -166,7 +168,7 @@
 </head>
 <body>
 <header>
-  <h1>가나디 비서<small>v26</small></h1>
+  <h1>가나디 비서<small>v27</small></h1>
   <button id="gear" class="icon" aria-label="설정">⚙️</button>
 </header>
 
@@ -1007,8 +1009,13 @@ function pickCard(cands, o) {
   addList(row('card live lists', [pickList(cands, { ...o, title: () => o.title })]));
 }
 
+// 시간·제목은 크게, 장소와 메모는 아래에 작게 한 줄. 이름이 메일 주소인 기본 캘린더는 이름을 숨겨요.
 function eventLabel(c) {
-  return ko(c.label) + (c.recurring && !c.series ? ' · 반복 일정 중 이 날짜만 선택돼요.' : '');
+  const text = ko(c.label).replace(/^\[[^\]]*@[^\]]*\]\s*/, ''), at = c.title ? text.indexOf(c.title) : -1;
+  const end = at < 0 ? text.length : at + c.title.length;
+  const span = el('span', '', text.slice(0, end) + (c.recurring && !c.series ? ' · 반복 일정 중 이 날짜만 선택돼요.' : ''));
+  if (text.slice(end).trim()) span.append(el('span', 'memo1', text.slice(end).trim()));
+  return span;
 }
 
 function deleteCard(cands, startOff = false) {
@@ -1018,7 +1025,7 @@ function deleteCard(cands, startOff = false) {
     title: !places ? '이 일정을 지울까요?' : places === cands.length ? '이 맛집을 지울까요?' : '이걸 지울까요?',
     startOff, btnClass: 'danger', action: 'delete', busyText: '지우는 중…', doneText: '지웠어요',
     label: n => `${n}개 지우기`,
-    row: c => el('span', '', eventLabel(c)),
+    row: c => eventLabel(c),
     done: (n, picked) => {
       say(`${n}개 지웠어요.`);
       // 실제로 고른 것 기준으로 안내
@@ -1171,7 +1178,7 @@ function eventsCard(events, label, merged = false) {
     text: c => ko(c.label) + ' ' + (c.title || ''),
     btnClass: 'danger', action: 'delete', busyText: '지우는 중…', doneText: '지웠어요',
     label: n => `${n}개 지우기`,
-    row: c => el('span', '', eventLabel(c)),
+    row: c => eventLabel(c),
     done: n => {
       say(`${n}개 지웠어요.`);
       bubble('note', '잘못 지웠다면 구글 캘린더 휴지통에서 30일 안에 되살릴 수 있어요.');

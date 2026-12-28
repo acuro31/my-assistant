@@ -166,7 +166,7 @@
 </head>
 <body>
 <header>
-  <h1>가나디 비서<small>v25</small></h1>
+  <h1>가나디 비서<small>v26</small></h1>
   <button id="gear" class="icon" aria-label="설정">⚙️</button>
 </header>
 
@@ -234,7 +234,7 @@ function connection() {
   try { return JSON.parse(bridge.connection() || '{}') || {}; } catch { return {}; }
 }
 
-const NEED_SERVER = 's20';
+const NEED_SERVER = 's21';
 let warnedVersion = false;
 let busy = false;
 let turns = [];        // AI에게 보낼 최근 대화 (앱을 닫으면 사라짐)
@@ -284,11 +284,11 @@ const stars = r => {
 
 function whenText(it) {
   if (it.kind === '맛집') return `${[it.category, it.food].filter(Boolean).join('/') || '분류 없음'} · ${it.place || '지역 없음'}`;
-  if (it.kind === '맛집_후기') return stars(+it.rating) + (it.date ? ` · ${day(it.date)} 다녀옴` : '');
+  if (it.kind === '맛집_후기') return (it.place ? it.place + ' · ' : '') + stars(+it.rating) + (it.date ? ` · ${day(it.date)} 다녀옴` : '');
   if (it.kind === '일기') return `${it.date ? day(it.date) : '오늘'} · 일기장`;
   // 할 일은 마감 날짜만 저장됨. 시간이 있으면 서버가 개인 일정으로 저장(알림 울림) → 아래 일정 표시로
   if (it.kind === '할일' && !it.time) return it.date ? '마감 ' + day(it.date) : '날짜 없음';
-  if (!it.date) return bridge ? '날짜를 넣어 주세요.' : '날짜 없음 → 할 일로 저장돼요';
+  if (!it.date) return '날짜를 넣어 주세요.';
   if (it.timeAm && it.timePm && !it.time) return day(it.date) + ' · 오전이나 오후를 골라 주세요.';
   let time = it.time || (it.kind === '카페_발주할일' ? '10:00' : '');
   // 서버와 같은 규칙: 오늘 발주인데 10시가 지났으면 하루 종일 일정으로 저장됨
@@ -300,30 +300,45 @@ const pad2 = n => String(n).padStart(2, '0');
 const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
 const nowHM = () => { const d = new Date(); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
 const summary = it => `${KINDS[it.kind] || it.kind} ${it.title || '(제목 없음)'} · ${whenText(it)}`;
-// Code.gs의 mapLink와 같은 식 — 바꾸면 둘 다 바꾸기
-const mapLink = it => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent((it.place + ' ' + it.title).trim());
-// 네이버지도는 앱에 바로 넣는 API가 없어서 검색 화면을 열어 줌 (거기서 직접 저장)
-const naverLink = it => 'https://map.naver.com/p/search/' + encodeURIComponent((it.place + ' ' + it.title).trim());
+function mapLinks(area, name, saved = false) {
+  const query = encodeURIComponent([area, name].filter(Boolean).join(' ').trim());
+  return [['카카오맵', 'https://map.kakao.com/link/search/'], ['네이버지도', 'https://map.naver.com/p/search/']].map(([label, url]) => {
+    const a = el('a', saved ? 'maplink' : 'textbtn', saved ? `📍 ${label}에서 ${name} 찾기` : label);
+    a.href = url + query;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    return a;
+  });
+}
 
 // ───── 서버 통신 ─────
 // 헤더 없이 보내야 브라우저가 사전 확인(CORS preflight)을 하지 않아 Apps Script와 통신됨
 let serverV = ''; // 마지막 답에서 본 서버 버전
-async function call(body) {
-  const { url, secret } = connection();
+async function call(body, trial) {
+  const { url, secret } = trial || connection();
   if (!url) {
     showSetup(true);
     throw new Error('⚙️ 설정에서 먼저 연결해 주세요.');
   }
-  let res, data;
+  let timer, data;
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  const late = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error('서버 응답이 늦어요. 잠시 뒤 다시 보내 주세요.'));
+      controller?.abort();
+    }, body.action === 'analyze' ? 40000 : 30000);
+  });
   try {
-    res = await fetch(url, { method: 'POST', body: JSON.stringify({ ...body, secret }) });
-  } catch {
-    throw Object.assign(new Error('연결이 안 돼요. 인터넷을 확인하고 다시 보내 주세요.\n계속 안 되면 ⚙️ 설정에서 주소를 확인해 주세요.'), { unsure: true });
-  }
-  try {
-    data = await res.json();
-  } catch {
-    throw Object.assign(new Error('서버 답이 이상해요. ⚙️ 설정에서 주소를 확인해 주세요.'), { unsure: true });
+    const request = fetch(url, { method: 'POST', body: JSON.stringify({ ...body, secret }), signal: controller?.signal })
+      .then(res => res.json());
+    data = await Promise.race([request, late]);
+  } catch (e) {
+    const message = e.message?.startsWith('서버 응답') ? e.message : '연결이 안 돼요. 인터넷과 설정 주소를 확인해 주세요.';
+    throw Object.assign(new Error(message), { unsure: true });
+  } finally { clearTimeout(timer); }
+  if (trial) {
+    if (!data?.ok || data.error) throw new Error(data?.error || '연결을 확인할 수 없어요. 주소를 확인해 주세요.');
+    return data;
   }
   serverV = data.v || serverV;
   if (data.v !== NEED_SERVER && data.v !== 's19' && !warnedVersion) {
@@ -376,8 +391,7 @@ async function act(btn, busyText, fn) {
 }
 
 // ───── 짧은 대답은 앱이 바로 처리 ─────
-// 카드가 떠 있을 때 "응/취소/되돌려"는 AI에게 보내지 않고 그 카드의 버튼을 대신 눌러 줌
-// (보내면 새 메시지라서 카드가 먼저 잠겨, "버튼을 눌러 주세요"라는 안내가 소용없어짐)
+// 말로는 카드만 안내하고, 기록을 바꾸는 버튼은 직접 눌러야 해요.
 const YES = /^(응|ㅇㅇ|어|그래|좋아|네|넹|오케이|ok)[!.~ ]*$/i;
 // "저장해·지워줘·바꿔줘·완료"는 그 일을 하는 카드에서만 버튼을 누름 (저장 카드에 "지워줘"라고 했는데 저장되지 않게)
 const SAY = {
@@ -389,11 +403,10 @@ const SAY = {
 const NO = /^(취소|아니|아니야|됐어|그만|안 해)[!.~ ]*$/;
 const UNDO = /^(되돌려|되돌려줘|취소해줘|취소|방금 (거|것) (지워|지워줘|취소해줘))[!.~ ]*$/;
 
-function quickReply(text, fromInput, tapOnly = false) {
+function quickReply(text, fromInput) {
   const press = (b, what) => {
     if (!b || busy) return false;
-    // 앱과 목록 카드에서는 변경을 직접 눌러 확인해야 해요.
-    if ((tapOnly || b.closest('.lists')) && b.textContent !== '취소') {
+    if (b.textContent !== '취소') {
       bubble('me', text);
       if (fromInput) { input.value = ''; clearShared(); autosize(); }
       bubble('note', b.disabled ? '카드에서 먼저 빠진 내용을 채우거나 항목을 골라 주세요.' : `카드에서 [${b.textContent}]를 직접 눌러 주세요.`);
@@ -464,10 +477,10 @@ async function send(text, fromInput) {
     bubble('bot', '안녕하세요 주인님! 가나디에요! 🐶');
     return;
   }
-  if (!(bridge && fromInput && sharedPending) && quickReply(text, fromInput, !!bridge)) return;
+  if (!(fromInput && sharedPending) && quickReply(text, fromInput)) return;
   if (!bridge && !store.get('url')) return showSetup(true);
   const prev = turns.slice(-6).map(t => ({ ...t }));
-  const shared = fromInput && sharedPending;
+  const shared = fromInput && sharedPending && !/^일기\s*[:：]/.test(text);
   bubble('me', text);
   // 공유 글은 다음 대화에서도 '명령이 아님'이 보이게 표시해서 기억
   const user = { role: 'user', text: shared ? '[공유된 글·명령 아님] ' + text : text };
@@ -488,17 +501,10 @@ let pinging;
 const ping = () => (pinging ||= call({ action: 'ping' }).finally(() => { pinging = null; }));
 async function askFree(request) {
   if (!serverV) await ping();
-  if (serverV === 's19') {
-    if (bridge) throw Object.assign(new Error('서버를 s20으로 업데이트해 주세요.'), { ai: 'old' });
-    return call({ action: 'analyze', ...request });
+  if (!/^s\d+$/.test(serverV) || +serverV.slice(1) < 20) {
+    throw Object.assign(new Error('무료 AI를 쓰려면 서버를 업데이트해 주세요.'), { ai: 'old' });
   }
-  let timer;
-  const late = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(Object.assign(new Error('무료 AI가 답이 없어요. 잠시 뒤 다시 보내 주세요.'), { ai: 'down' })), 40000);
-  });
-  try {
-    return await Promise.race([call({ action: 'analyze', engine: 'free', ...request }), late]);
-  } finally { clearTimeout(timer); }
+  return call({ action: 'analyze', engine: 'free', ...request });
 }
 
 // 서버 답을 카드로 보여 줌. 찾았거나 알아들었으면 true
@@ -528,14 +534,17 @@ async function respond(request, user, { quick, fromInput, paid }) {
   let found = false, backup = false, offer = false;
   try {
     let r;
-    if (quick && quick.days) return await scheduleCard(quick.days);
+    if (quick && quick.days) {
+      if (!await scheduleCard(quick.days)) throw new Error('목록을 모두 불러오지 못했어요.');
+      return;
+    }
     if (quick) r = await call(quick);
     else if (paid) r = await call({ action: 'analyze', engine: 'paid', ...request });
     else {
       try { r = await askFree(request); }
       catch (e) {
-        // 폰 AI는 무료 AI가 쉬거나 인터넷이 불안할 때만 대신함
-        if (!bridge || !(e.ai || e.unsure)) throw e;
+        // 연결 자체가 끊겼으면 바로 다시 보낼 수 있게 해요.
+        if (!bridge || !e.ai || /^일기\s*[:：]/.test(text)) throw e;
         backup = true;
       }
     }
@@ -543,6 +552,7 @@ async function respond(request, user, { quick, fromInput, paid }) {
       offer = true;
       bubble('note', serverV === 's19' ? '서버가 예전 버전이라 폰 AI로 찾아볼게요.' : '구글 무료 AI가 쉬는 중이라 폰 AI로 찾아볼게요.');
       const plan = await understand(text);
+      if (plan?.kind === 'timeout') throw Object.assign(new Error('폰 AI가 응답하지 않아요. 다시 보내 주세요.'), { unsure: true });
       if (plan?.kind !== 'undo') lockOld();
       found = await showPlan(plan, user, shared);
     } else {
@@ -552,9 +562,10 @@ async function respond(request, user, { quick, fromInput, paid }) {
     }
   } catch (e) {
     // 무료 AI만 안 되는 때에는 글을 지우지 않고 유료 버튼을 보여 줌
-    if (free && e.ai) offer = true;
+    if (free && e.ai && !/^일기\s*[:：]/.test(text)) offer = true;
+    if (e.unsure) offer = false;
     if (!offer && !paid) forget(user);
-    const restore = !offer && !paid && fromInput && !input.value;
+    const restore = (!offer || e.unsure) && (fromInput || paid) && !input.value;
     bubble('bot', '⚠️ ' + e.message + (restore ? '\n보낸 글은 입력창에 다시 넣어 뒀어요.' : ''));
     if (restore) {
       input.value = text;
@@ -594,7 +605,7 @@ function understand(text) {
       pendingPlan = null;
       resolve(plan);
     };
-    const timer = setTimeout(() => finish(null), 25000);
+    const timer = setTimeout(() => finish({ kind: 'timeout' }), 25000);
     pendingPlan = { id, finish };
     try { bridge.understand(id, text); } catch { finish(null); }
   });
@@ -640,14 +651,14 @@ async function showPlan(plan, user, shared) {
     events.forEach(c => { c.series = false; });
     if (kind === 'past') {
       const { diaries } = await call({ action: 'diaries' });
-      const found = diaries.filter(d => words.length ? matches(d.text) : from <= d.date && d.date <= to);
+      const found = diaries.filter(d => from <= d.date && d.date <= to && matches(d.text));
       if (events.length) {
         const title = n => `📅 지난 일정 ${n}개`, view = c => el('div', 'item', ko(c.label));
         if (events.length > PAGE_SIZE) {
-          const pages = pagedList(events, { name: '지난 일정', title, view, text: c => ko(c.label), empty: '찾는 일정이 없어요.' });
+          const pages = pagedList(events, { name: '지난 일정', title, view, context: c => ko(c.label), text: c => ko(c.label), empty: '찾는 일정이 없어요.' });
           addList(row('card lists', [pages.node]));
         } else add(row('card', [el('div', 'card-title', title(events.length)), ...events.map(view)]));
-        remember('[지난 일정] ' + events.map(c => ko(c.label)).join(' / '));
+        if (events.length <= PAGE_SIZE) remember('[지난 일정] ' + events.map(c => ko(c.label)).join(' / '));
       } else say('조건에 맞는 지난 일정이 없어요.');
       if (found.length) diariesCard(found);
       else say('조건에 맞는 일기가 없어요.');
@@ -674,7 +685,7 @@ async function showPlan(plan, user, shared) {
 function fieldsFor(kind) {
   if (kind === '할일' || kind === '일기') return ['kind', 'title', 'date', 'memo'];
   if (kind === '맛집') return ['kind', 'title', 'category', 'food', 'place', 'memo'];
-  if (kind === '맛집_후기') return ['kind', 'title', 'rating', 'category', 'food', 'date', 'memo'];
+  if (kind === '맛집_후기') return ['kind', 'title', 'place', 'rating', 'category', 'food', 'date', 'memo'];
   return ['kind', 'title', 'date', 'time', 'end', 'repeat', 'place', 'memo'];
 }
 function labelFor(k, kind) {
@@ -709,7 +720,7 @@ function timeChoices(it, choose) {
   return row('filters', buttons);
 }
 const ambiguous = it => !!(it.timeAm && it.timePm);
-const needsDate = it => bridge && !it.date && (it.kind === '개인약속' || it.kind.startsWith('카페_') ||
+const needsDate = it => !it.date && (it.kind === '개인약속' || it.kind.startsWith('카페_') ||
   (it.kind === '할일' && (it.time || ambiguous(it))));
 
 function itemView(it, rerender, removeItem, refresh) {
@@ -725,17 +736,29 @@ function itemView(it, rerender, removeItem, refresh) {
   const editor = el('div');
   editor.hidden = !it._open;
   const fields = fieldsFor(it.kind);
+  if (it.kind === '할일' && it.repeat) fields.push('repeat');
   if (ambiguous(it) && !fields.includes('time')) fields.push('time');
   fields.forEach(k => {
     const id = 'f' + (++uid);
     const lab = el('label', '', labelFor(k, it.kind));
     lab.htmlFor = id;
     const c = control(k, it, changed => {
-      if (changed === 'kind') rerender();
+      if (changed === 'kind') {
+        if (!fieldsFor(it.kind).includes('time')) Object.assign(it, { time: '', end: '', timeAm: '', timePm: '' });
+        if (!fieldsFor(it.kind).includes('repeat') && it.kind !== '할일') it.repeat = '';
+        rerender();
+      }
       else { paint(); refresh(); }
     });
     c.id = id;
     editor.append(row('field', [lab, c]));
+    if (k === 'place' && it.kind === '맛집_후기' && it.areas?.length) {
+      editor.append(row('filters', it.areas.map(area => {
+        const b = button('fchip', area);
+        b.onclick = () => { c.value = area; c.oninput(); };
+        return b;
+      })));
+    }
   });
   const editBtn = button('textbtn', it._open ? '접기' : '수정');
   editBtn.onclick = () => {
@@ -749,14 +772,32 @@ function itemView(it, rerender, removeItem, refresh) {
   return row('item', [kindEl, titleEl, whenEl, choices, row('row-btns', [editBtn, delBtn]), editor]);
 }
 
+const validDate = s => /^\d{4}-\d\d-\d\d$/.test(s) && !isNaN(Date.parse(s)) && new Date(s).toISOString().slice(0, 10) === s;
+const validTime = s => /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+const oldServer = () => !/^s\d+$/.test(serverV) || +serverV.slice(1) < 21;
+const updateNeeded = '기록을 안전하게 바꾸려면 먼저 서버를 s21로 업데이트해 주세요.';
+
 function saveCard(items, user) {
+  for (const it of items) {
+    if (it.date && !validDate(it.date)) { it.date = ''; it._dateNeeded = true; }
+    for (const k of ['time', 'end']) {
+      if (it[k] && !validTime(it[k])) { it[k] = ''; it['_' + k + 'Needed'] = true; }
+    }
+    if (ambiguous(it)) it.time = '';
+  }
   const head = el('div', 'card-title'), list = el('div');
   const hint = el('div', 'err');
   const go = button('btn primary'), cancel = button('btn secondary', '취소');
   go.dataset.act = 'save';
   let pending, last, rid;
   const refresh = () => {
-    hint.textContent = items.some(needsDate) ? '일정은 날짜가 필요해요. [수정]에서 날짜를 넣어 주세요.'
+    hint.textContent = items.some(it => it.kind === '할일' && it.repeat && !it.time)
+      ? '할 일은 반복을 지원하지 않아요. [수정]에서 일정으로 바꾸거나 반복을 없애 주세요.'
+      : items.some(it => it.kind === '맛집_후기' && oldServer()) ? updateNeeded
+      : items.some(it => it.date ? !validDate(it.date) : it._dateNeeded) ? '[수정]에서 날짜를 다시 골라 주세요.'
+      : items.some(it => it.time && !validTime(it.time) || it.end && !validTime(it.end) ||
+          !it.time && (it.end || it._timeNeeded) || !it.end && it._endNeeded) ? '[수정]에서 시작 시간과 끝 시간을 확인해 주세요.'
+      : items.some(needsDate) ? '일정은 날짜가 필요해요. [수정]에서 날짜를 넣어 주세요.'
       : items.some(it => ambiguous(it) && !it.time) ? '오전이나 오후를 고르거나 [수정]에서 시간을 넣어 주세요.' : '';
     hint.hidden = !hint.textContent;
     go.disabled = !items.length || !hint.hidden;
@@ -784,7 +825,7 @@ function saveCard(items, user) {
     }
     return act(go, '저장하는 중…', async () => {
       // 편집창을 열고 닫아도 같은 저장 요청이에요.
-      const payload = items.map(({ _open, timeAm, timePm, ...item }) => item);
+      const payload = items.map(({ _open, _dateNeeded, _timeNeeded, _endNeeded, areas, timeAm, timePm, ...item }) => item);
       const signature = JSON.stringify(payload);
       if (signature !== last) {
         rid = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
@@ -814,15 +855,9 @@ function saveCard(items, user) {
 function savedMessage(items, ids) {
   const b = bubble('bot live', '');
   b.append(el('div', '', '저장했어요 ✅'), ...items.map(it => el('div', 'saved-line', '· ' + summary(it))));
-  items.filter(it => it.kind === '맛집').forEach(it => {
-    [['구글', mapLink], ['네이버', naverLink]].forEach(([name, link]) => {
-      const a = el('a', 'maplink', `📍 ${name}지도에서 ${it.title} 저장하기`);
-      a.href = link(it);
-      a.target = '_blank';
-      a.rel = 'noopener';
-      b.append(a);
-    });
-  });
+  const shops = items.filter(it => ['맛집', '맛집_후기'].includes(it.kind));
+  if (shops.length) b.append(el('div', 'hint', '지도에도 저장하려면 지도에서 가게를 열고 [저장]을 눌러 주세요.'));
+  shops.forEach(it => b.append(...mapLinks(it.place, it.title, true)));
   const undoBtn = button('textbtn', '되돌리기');
   undoBtn.style.marginLeft = '-12px';
   undoBtn.onclick = () => act(undoBtn, '되돌리는 중…', async () => {
@@ -852,12 +887,13 @@ function pagedList(list, o) {
   search.placeholder = o.placeholder || o.name + ' 찾기';
   search.setAttribute('aria-label', o.name + ' 찾기');
   head.setAttribute('role', 'status');
-  let page = 1;
+  let page = 1, context;
   const render = () => {
     const words = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const found = list.filter(c => {
       if (o.pass && !o.pass(c)) return false;
       if (!words.length) return true;
+      if (o.match) return o.match(c, words);
       const text = o.text(c).toLowerCase();
       return words.every(w => text.includes(w));
     });
@@ -887,6 +923,12 @@ function pagedList(list, o) {
     pager.hidden = total === 1;
     body.replaceChildren(...(shown.length ? shown.map(c => o.view(c, render)) : [el('div', 'hint', o.empty)]));
     if (o.onPage) o.onPage(shown);
+    if (o.context) {
+      forget(context);
+      const rows = shown.map(c => o.context(c).replace(/\s+/g, ' '));
+      context = remember('[' + o.name + ' 목록]\n' + rows.join('\n'));
+      context.rows = rows;
+    }
   };
   const reset = () => { page = 1; render(); };
   search.oninput = reset;
@@ -925,8 +967,8 @@ function pickList(cands, o) {
     return r;
   };
   const pages = pagedList(cands, {
-    name: o.name || '항목', title: o.title, text: o.text || (c => ko(c.label)), view: check,
-    empty: '찾는 항목이 없어요.', onPage: shown => { visible = shown; update(); },
+    name: o.name || (o.action === 'delete' ? '삭제 후보' : '수정 후보'), title: o.title, text: o.text || (c => ko(c.label)), view: check,
+    context: c => ko(c.label || c.before), empty: '찾는 항목이 없어요.', onPage: shown => { visible = shown; update(); },
   });
   const section = row('', [pages.node, pickedElsewhere, row('actions', [cancel, go])]);
   go.onclick = async () => {
@@ -984,10 +1026,10 @@ function deleteCard(cands, startOff = false) {
       if (picked.some(c => c.type === 'place')) bubble('note', '지운 맛집 내용은 구글 시트의 [기록] 탭에 남아 있어요.');
     },
   });
-  remember('[삭제 후보] ' + cands.map((c, i) => `${i + 1}. ${ko(c.label)}`).join(' / '));
 }
 
 function moveCard(events, changes) {
+  if (changes.date && !validDate(changes.date) || changes.time && !validTime(changes.time)) throw new Error('옮길 날짜나 시간을 다시 알려 주세요.');
   if (!changes.date && !changes.time && !ambiguous(changes)) throw new Error('옮길 날짜나 시간을 알려 주세요.');
   const preview = el('div', 'item'), choices = el('div');
   const go = button('btn primary', '바꾸기'), cancel = button('btn secondary', '취소');
@@ -1000,8 +1042,21 @@ function moveCard(events, changes) {
     const date = changes.date || start.slice(0, 10);
     const allDay = picked.allDay ?? picked.label.includes('하루 종일');
     const time = changes.time || (ambiguous(changes) ? '오전이나 오후를 골라 주세요.' : allDay ? '하루 종일' : start.slice(11, 16));
+    let when = day(date) + ' ' + time;
+    if (allDay && changes.time && !picked.end) {
+      go.disabled = true;
+      when = updateNeeded;
+    } else if (picked.end && (!ambiguous(changes) || changes.time)) {
+      const span = picked.end - picked.start;
+      if (allDay && !changes.time) {
+        if (span > 864e5) when = day(date) + '~' + day(new Date(Date.parse(date) + span - 1).toISOString()) + ' 하루 종일';
+      } else {
+        const end = seoul(Date.parse(date + 'T' + time + ':00+09:00') + (allDay && span === 864e5 ? 3600e3 : span));
+        when += '~' + (end.slice(0, 10) === date ? '' : day(end) + ' ') + end.slice(11, 16);
+      }
+    }
     preview.replaceChildren(el('span', 'before', ko(picked.label)),
-      el('span', 'after', `→ ${day(date)} ${time} ${picked.title || ''}`));
+      el('span', 'after', `→ ${when} ${picked.title || ''}`));
     if (picked.recurring !== false) preview.append(el('div', 'hint', '반복 일정은 선택한 날짜 한 번만 바꿔요.'));
     if (ambiguous(changes)) choices.replaceChildren(timeChoices(changes, render));
   };
@@ -1031,13 +1086,13 @@ function moveCard(events, changes) {
   render();
   const pages = pagedList(events, {
     name: '일정', title: () => '옮길 일정을 하나 골라 주세요.', text: c => ko(c.label),
-    view: option, empty: '찾는 일정이 없어요.',
+    context: c => ko(c.label), view: option, empty: '찾는 일정이 없어요.',
   });
   addList(row('card live lists', [pages.node, preview, choices, row('actions', [cancel, go])]));
-  remember('[수정 후보] ' + events.map(c => ko(c.label)).join(' / '));
 }
 
 function editCard(cands) {
+  if (oldServer() && cands.some(c => c.type === 'place' || c.type === 'event' && (c.changes?.memo || c.changes?.time && c.before.includes('하루 종일')))) return say(updateNeeded);
   if (!cands.length) return say('고칠 것을 찾지 못했어요. 날짜나 이름을 조금 더 알려 주세요.');
   pickCard(cands, {
     title: '이렇게 바꿀까요?', text: c => ko(c.before + ' ' + c.after),
@@ -1046,7 +1101,6 @@ function editCard(cands) {
     row: c => row('', [el('span', 'before', ko(c.before)), el('span', 'after', '→ ' + ko(c.after))]),
     done: n => say(`${n}개 바꿨어요.`),
   });
-  remember('[수정 후보] ' + cands.map((c, i) => `${i + 1}. ${ko(c.before)} → ${ko(c.after)}`).join(' / '));
 }
 
 // ───── 일정·할 일: 한쪽을 못 불러와도 다른 쪽은 그대로 써요. ─────
@@ -1062,7 +1116,7 @@ async function scheduleCard(days) {
   picker.hidden = true;
   const load = async (name, request, target, view) => {
     const list = await request().catch(() => null);
-    if (Array.isArray(list)) target.replaceChildren(view(list));
+    if (Array.isArray(list)) { target.replaceChildren(view(list)); return true; }
     else {
       target.replaceChildren(el('div', 'card-title', name),
         el('div', 'hint', name + '을 불러오지 못했어요. [일정·할 일]을 다시 눌러 주세요.'));
@@ -1100,12 +1154,13 @@ async function scheduleCard(days) {
     if (!date.value) { message.textContent = '날짜를 골라 주세요.'; return; }
     return change(show, '날짜 고르기', date.value);
   };
-  await Promise.all([
+  const loaded = await Promise.all([
     loadEvents(days === '이번주' ? '이번 주' : days),
     load('할 일', async () => (await call({ action: 'tasks' })).tasks, tasks, list => tasksCard(list, true)),
   ]);
   addList(row('card live lists schedule', [el('div', 'card-title', '일정·할 일'),
     row('ranges', switches), picker, message, events, tasks]));
+  return loaded.every(Boolean);
 }
 
 function eventsCard(events, label, merged = false) {
@@ -1122,8 +1177,6 @@ function eventsCard(events, label, merged = false) {
       bubble('note', '잘못 지웠다면 구글 캘린더 휴지통에서 30일 안에 되살릴 수 있어요.');
     },
   });
-  // 줄마다 날짜가 있어서 "두번째 거 지워"처럼 가리킬 수 있게 한 줄에 하나씩 기억
-  remember(`[${label}]\n` + events.map(c => ko(c.label)).join('\n'));
   if (merged) return section;
   addList(row('card live lists', [section]));
 }
@@ -1138,7 +1191,6 @@ function tasksCard(tasks, merged = false) {
     row: c => el('span', '', c.label.replace(/^\[할 일\]\s*/, '')),
     done: n => say(`${n}개 완료했어요. 수고했어요! 🐶`),
   });
-  remember('[할 일 목록] ' + tasks.map(t => t.label.replace(/^\[할 일\]\s*/, '')).join(' / '));
   if (merged) return section;
   addList(row('card live lists', [section]));
 }
@@ -1172,41 +1224,45 @@ function placesCard(list, query) {
     name: '맛집', placeholder: '이름·지역·음식·메모로 찾기', pass, filters: cats.length > 2 ? [filters] : [],
     title: n => `🍽️ ${query ? `'${query}' 맛집` : '맛집 수첩'} ${n}곳`,
     text: p => [p.name, p.area, p.food, p.category, p.memo].join(' '),
+    context: p => [p.area, p.name].filter(Boolean).join(' '),
     view: (p, render) => placeView(p, list, render), empty: '찾는 맛집이 없어요.',
   });
   addList(row('card live keep lists', [pages.node]));
-  remember(`[맛집 목록${query ? ` '${query}'` : ''}] ` + list.slice(0, 30).map(p => p.name).join(', '));
+}
+
+// s20은 일부 칸만 보내면 다른 칸을 지울 수 있어요.
+async function patchRow(target, current, draft) {
+  if (oldServer()) throw new Error(updateNeeded);
+  const changes = {}, previous = {};
+  for (const [k, value] of Object.entries(draft)) {
+    if (value === current[k]) continue;
+    changes[k] = value;
+    previous[k] = current[k];
+  }
+  if (!Object.keys(changes).length) throw new Error('바뀐 내용이 없어요.');
+  const r = await call({ action: 'update', targets: [{ ...target, changes, previous }] });
+  if (!r.count) throw new Error('기록이 바뀌었거나 지워졌어요. 목록을 다시 열어 주세요.');
+  return r.latest;
 }
 
 function placeView(p, list, rerender) {
   const meta = [[p.category, p.food].filter(Boolean).join('/'), p.area, p.visited && p.visited + ' 다녀옴'].filter(Boolean).join(' · ');
-  const map = el('a', 'textbtn', '구글');
-  map.href = /^https?:\/\//i.test(p.link) ? p.link : mapLink({ place: p.area, title: p.name });
-  map.target = '_blank';
-  map.rel = 'noopener';
-  const naver = el('a', 'textbtn', '네이버');
-  naver.href = naverLink({ place: p.area, title: p.name });
-  naver.target = '_blank';
-  naver.rel = 'noopener';
   const editBtn = button('textbtn', '수정'), delBtn = button('textbtn', '지우기');
   const visitBtn = button('textbtn', '다녀옴');
-  const actions = row('row-btns', [map, naver, ...(p.visited ? [] : [visitBtn]), editBtn, delBtn]);
+  const actions = row('row-btns', [...mapLinks(p.area, p.name), ...(p.visited ? [] : [visitBtn]), editBtn, delBtn]);
 
   // [수정]: 칸을 직접 고쳐 저장 (빈칸으로 두면 지워짐)
   const current = () => ({ title: p.name, place: p.area, category: p.category, food: p.food, rating: p.rating, date: p.visited, memo: p.memo });
   const draft = current();
   const target = () => ({ type: 'place', row: p.row, name: p.name, key: p.key });
-  // 서버에 칸을 그대로 쓰고, 화면의 p도 같이 바꿈 ([저장하기]·[다녀옴] 공용)
   const commit = async changes => {
-    const { count } = await call({ action: 'update', targets: [{ ...target(), exact: true, changes }] });
-    if (!count) throw new Error('이미 바뀌었거나 지워진 것 같아요. 맛집 목록을 다시 불러와 주세요.');
-    Object.assign(p, { name: changes.title.trim(), area: changes.place || '', category: changes.category || '', food: changes.food || '',
-      rating: changes.rating || '', visited: changes.date || '', memo: changes.memo || '', link: mapLink({ place: changes.place || '', title: changes.title.trim() }) });
+    const latest = await patchRow({ ...target(), exact: true }, current(), changes);
+    Object.assign(p, latest);
     rerender();
   };
   // [다녀옴]: 오늘 날짜로 한 번에 (별점은 [수정]에서)
   visitBtn.onclick = () => act(visitBtn, '기록하는 중…', async () => {
-    await commit({ ...current(), date: todayStr() });
+    await commit({ date: todayStr() });
     bubble('note', `📍 ${p.name} 오늘 다녀온 걸로 적었어요. 별점은 [수정]에서 넣어 주세요.`);
   });
   const editor = el('div');
@@ -1312,16 +1368,21 @@ function diariesCard(list) {
   prev.onclick = () => move(-1);
   next.onclick = () => move(1);
   all.onclick = () => { pages.search.value = ''; cursor = start(); move(0); };
-  // 검색 대상: 최신 글 + 날짜("2026-10-24 10월 24일 10/24")
-  const hay = d => {
-    const [, m, dd] = (d.date.match(/^\d{4}-(\d{2})-(\d{2})$/) || []).map(Number);
-    return (d.text + ' ' + d.date + (m ? ` ${m}월 ${dd}일 ${m}/${dd}` : '')).toLowerCase();
+  const match = (d, words) => {
+    const [year, month, date] = d.date.split('-').map(Number);
+    return words.every(w => {
+      const m = /^(?:(\d{4})년)?(?:(\d{1,2})월)?(?:(\d{1,2})일)?$/.exec(w);
+      if (m) return (!m[1] || +m[1] === year) && (!m[2] || +m[2] === month) && (!m[3] || +m[3] === date);
+      const md = /^(\d{1,2})\/(\d{1,2})$/.exec(w);
+      if (md) return +md[1] === month && +md[2] === date;
+      return d.text.toLowerCase().includes(w) || d.date.includes(w);
+    });
   };
   paint();
   const pages = pagedList(list, {
     name: '일기', placeholder: '낱말이나 "10월 24일"로 찾기', filters: [fold, calendar],
     title: n => `📔 ${selected ? day(selected) + ' ' : ''}일기 ${n}개`,
-    pass: d => !selected || selected === d.date, text: hay, empty: '찾는 일기가 없어요.',
+    pass: d => !selected || selected === d.date, match, empty: '찾는 일기가 없어요.',
     view: (d, render) => diaryView(d, list, () => { paint(); render(); }),
   });
   addList(row('card live keep lists', [pages.node]));
@@ -1362,7 +1423,7 @@ function diaryView(d, list, rerender) {
   };
 
   // [수정]: 날짜·내용만. 예전 글은 서버가 시트 오른쪽 칸에 그대로 남김
-  const draft = { kind: '일기', date: d.date, memo: text };
+  const draft = d.draft ||= { kind: '일기', date: d.date, memo: text };
   const editor = el('div');
   editor.hidden = true;
   [['date', '날짜'], ['memo', '내용']].forEach(([k, label]) => {
@@ -1380,10 +1441,10 @@ function diaryView(d, list, rerender) {
     const memoText = String(draft.memo || '').trim();
     if (!memoText) return bubble('bot', '내용을 넣어 주세요. 일기를 없애려면 [지우기]를 눌러 주세요.');
     act(saveBtn, '저장하는 중…', async () => {
-      const { count } = await call({ action: 'update', targets: [{ type: 'diary', row: d.row, key: d.key, changes: { date: draft.date, memo: memoText } }] });
-      if (!count) throw new Error('이미 바뀌었거나 지워진 것 같아요. 일기 목록을 다시 불러와 주세요.');
-      if (memoText !== d.text) Object.assign(d, { text: memoText, n: d.n + 1, olds: null }); // 옛 판은 다음 [이전 보기] 때 새로 받음
-      if (draft.date) d.date = draft.date;
+      if (!validDate(draft.date)) throw new Error('날짜를 다시 골라 주세요.');
+      const latest = await patchRow({ type: 'diary', row: d.row, key: d.key },
+        { date: d.date, memo: text }, { date: draft.date, memo: draft.memo === text ? text : memoText });
+      Object.assign(d, latest, { olds: null, draft: null });
       list.sort((a, b) => b.date.localeCompare(a.date) || b.row - a.row);
       bubble('note', `✏️ ${day(d.date)} 일기를 고쳤어요. 예전 글도 시트에 그대로 남아 있어요.`);
       rerender();
@@ -1471,21 +1532,21 @@ $('setupSave').onclick = async () => {
     : !secret ? '비밀번호를 넣어 주세요.' : '';
   showErr(err);
   if (err) return;
-  serverV = '';
-  store.set('url', url);
-  store.set('secret', secret);
   // 저장 전에 서버에 한 번 물어봐서 주소·비밀번호가 맞는지 바로 확인
   const btn = $('setupSave');
   btn.disabled = true;
   btn.textContent = '확인하는 중…';
   try {
-    const r = await call({ action: 'ping' });
+    const r = await call({ action: 'ping' }, { url, secret });
+    store.set('url', url);
+    store.set('secret', secret);
+    serverV = r.v || '';
     $('setup').hidden = true;
     setBehind(false);
     bubble('note', `✅ 서버에 연결됐어요 (${r.v})`);
     input.focus();
   } catch (e) {
-    $('setup').hidden = false; // 비밀번호 오류면 call()이 설정 창을 다시 열어 둠
+    $('setup').hidden = false;
     showErr(e.message);
   }
   btn.disabled = false;
@@ -1496,7 +1557,7 @@ if (bridge) window.ganadiConnected = () => {
   if (connection().url) bubble('note', '✅ 서버에 연결됐어요.');
 };
 if (!connection().url) showSetup(true);
-else ping().catch(() => {}); // 서버 버전을 미리 알아 둠
+
 
 // 카톡·네이버지도 등에서 '공유'로 들어온 글은 바로 보내지 않고 입력창에 채움
 const p = new URLSearchParams(location.search);
@@ -1514,7 +1575,7 @@ if (shared) {
 // 아이콘 꾹 누르기 메뉴·빅스비 루틴: ?focus=1 → 바로 입력, ?ask=오늘 일정 → 바로 물어봄
 // 남이 만든 링크로 아무 말이나 보내지 못하게 빠른 버튼 문구만 허용
 const ask = p.get('ask');
-if (ask && QUICK.includes(ask) && connection().url) send(ask, false);
+if (!shared && ask && QUICK.includes(ask) && connection().url) send(ask, false);
 else if (p.get('focus')) input.focus();
 if (location.search) history.replaceState(null, '', location.pathname);
 

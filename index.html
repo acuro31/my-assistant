@@ -108,7 +108,7 @@
   footer { padding: 6px 12px calc(8px + env(safe-area-inset-bottom)); }
   #chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 4px 8px; scrollbar-width: none; }
   #chips::-webkit-scrollbar { display: none; }
-  .chip { flex: none; min-height: 40px; padding: 0 14px; border: 0; border-radius: 20px; background: var(--card); font-size: 14px; font-weight: 600; }
+  .chip { flex: 1 0 auto; min-height: 44px; padding: 0 10px; border: 0; border-radius: 22px; background: var(--card); font-size: 14px; font-weight: 600; }
   .chip:disabled { opacity: .4; }
   #sharedTag { font-size: 13px; color: var(--accent-text); padding: 0 8px 6px; }
   .inputbar { display: flex; align-items: flex-end; gap: 8px; background: var(--card); border-radius: 24px; padding: 6px 6px 6px 16px; }
@@ -131,19 +131,42 @@
   .sheet-body h2 { font-size: 22px; margin: 0 0 6px; }
   .err { color: var(--danger-text); font-size: 14px; margin: 10px 0 0; }
   .mascot { display: block; border-radius: 18px; margin-bottom: 12px; }
-  .search { width: 100%; min-height: 48px; margin: 8px 0; padding: 0 14px; border: 0; border-radius: 12px; background: var(--bg); }
+  .search, .date-pick input { width: 100%; min-height: 48px; margin: 8px 0; padding: 0 14px; border: 0; border-radius: 12px; background: var(--bg); }
   .filters { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
-  .fchip { flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: 18px; background: var(--bg); font-size: 14px; }
+  .fchip { flex: none; min-height: 44px; padding: 0 12px; border: 0; border-radius: 22px; background: var(--bg); font-size: 14px; }
   .fchip[aria-pressed="true"] { background: var(--primary); color: #fff; font-weight: 600; }
   .prow { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   .pmemo { font-size: 15px; margin-top: 4px; white-space: pre-wrap; }
   .pmemo.old { color: var(--sub); margin-bottom: 8px; }
   a.textbtn { display: inline-flex; align-items: center; text-decoration: none; }
+  .lists { padding: 16px; flex: none; }
+  .pager, .month { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+  .pager { margin: 0 0 8px; font-size: 15px; }
+  .pager .textbtn { background: var(--bg); border-radius: 12px; min-width: 64px; }
+  .ranges { display: flex; flex-wrap: wrap; gap: 4px; margin: 12px 0; }
+  .ranges .fchip { flex: 1 0 auto; padding: 0 8px; }
+  .date-pick { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .date-pick input { min-width: 0; flex: 1; }
+  .tasks { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .picked { padding: 8px 12px 0; background: var(--bg); border-radius: 12px; }
+  .calendar { margin: 0 -6px 8px; }
+  .days { display: grid; grid-template-columns: repeat(7, minmax(44px, 1fr)); text-align: center; }
+  .days button { position: relative; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 14px; background: none; }
+  .days .marked { font-weight: 700; }
+  .marked::after { content: ""; position: absolute; bottom: 3px; left: calc(50% - 3px); width: 6px; height: 6px; background: var(--accent-text); border-radius: 50%; }
+  .days [aria-pressed="true"] { background: var(--primary); color: white; }
+  .marked[aria-pressed="true"]::after { background: white; }
+  @media (max-width: 380px) {
+    #chat { padding-inline: 8px; }
+    .lists { padding-inline: 12px; }
+    #chips { gap: 4px; }
+    .chip { padding: 0 7px; }
+  }
 </style>
 </head>
 <body>
 <header>
-  <h1>가나디 비서<small>v24</small></h1>
+  <h1>가나디 비서<small>v25</small></h1>
   <button id="gear" class="icon" aria-label="설정">⚙️</button>
 </header>
 
@@ -160,13 +183,10 @@
 
 <footer>
   <div id="chips">
-    <button class="chip" data-prefix="일기: ">📔 일기 쓰기</button>
-    <button class="chip">📔 일기 목록</button>
-    <button class="chip">오늘 일정</button>
-    <button class="chip">내일 일정</button>
-    <button class="chip">이번주 일정</button>
-    <button class="chip">할 일 목록</button>
-    <button class="chip">저장한 맛집</button>
+    <button class="chip" data-prefix="일기: ">일기 쓰기</button>
+    <button class="chip">일기</button>
+    <button class="chip">일정·할 일</button>
+    <button class="chip">맛집</button>
   </div>
   <div id="sharedTag" hidden>다른 앱에서 가져온 글이에요. 다듬어서 보내 주세요.</div>
   <div class="inputbar">
@@ -232,6 +252,10 @@ function button(cls, text) { const b = el('button', cls, text); b.type = 'button
 function row(cls, children) { const d = el('div', cls); d.append(...children); return d; }
 function scrollDown() { requestAnimationFrame(() => { chat.scrollTop = chat.scrollHeight; }); }
 function add(node) { $('welcome')?.remove(); chat.append(node); scrollDown(); return node; }
+function addList(card) {
+  add(card);
+  requestAnimationFrame(() => card.scrollIntoView({ block: 'start' }));
+}
 function bubble(cls, text) { return add(el('div', 'msg ' + cls, text)); }
 function remember(text) {
   const turn = { role: 'assistant', text };
@@ -368,8 +392,8 @@ const UNDO = /^(되돌려|되돌려줘|취소해줘|취소|방금 (거|것) (지
 function quickReply(text, fromInput, tapOnly = false) {
   const press = (b, what) => {
     if (!b || busy) return false;
-    // 앱에서는 변경을 직접 눌러 확인해야 해요.
-    if (tapOnly && b.textContent !== '취소') {
+    // 앱과 목록 카드에서는 변경을 직접 눌러 확인해야 해요.
+    if ((tapOnly || b.closest('.lists')) && b.textContent !== '취소') {
       bubble('me', text);
       if (fromInput) { input.value = ''; clearShared(); autosize(); }
       bubble('note', b.disabled ? '카드에서 먼저 빠진 내용을 채우거나 항목을 골라 주세요.' : `카드에서 [${b.textContent}]를 직접 눌러 주세요.`);
@@ -384,6 +408,13 @@ function quickReply(text, fromInput, tapOnly = false) {
   };
   const card = [...document.querySelectorAll('.card.live:not(.keep)')].pop();
   if (card) {
+    if (card.classList.contains('schedule')) {
+      if (!YES.test(text) && !NO.test(text) && !Object.values(SAY).some(re => re.test(text))) return false;
+      bubble('me', text);
+      if (fromInput) { input.value = ''; clearShared(); autosize(); }
+      bubble('note', NO.test(text) ? '고른 항목은 [선택 해제]를 눌러 주세요.' : '일정이나 할 일을 고르고 아래 버튼을 직접 눌러 주세요.');
+      return true;
+    }
     const [cancel, go] = card.querySelectorAll('.actions > .btn');
     const said = Object.keys(SAY).find(k => SAY[k].test(text));
     const kind = go && go.dataset.act;
@@ -405,13 +436,18 @@ function quickReply(text, fromInput, tapOnly = false) {
 
 // 빠른 버튼 → AI 없이 바로 부르는 서버 동작
 const QUICK_ACTIONS = {
-  '오늘 일정': { action: 'events', days: '오늘' },
-  '내일 일정': { action: 'events', days: '내일' },
-  '이번주 일정': { action: 'events', days: '이번주' },
-  '할 일 목록': { action: 'tasks' },
+  '일정·할 일': { days: '오늘' },
+  '오늘 일정': { days: '오늘' },
+  '내일 일정': { days: '내일' },
+  '이번주 일정': { days: '이번주' },
+  '이번 주 일정': { days: '이번주' },
+  '할 일 목록': { days: '오늘' },
+  '맛집': { action: 'places' },
+  '일기': { action: 'diaries' },
   '저장한 맛집': { action: 'places' },
   '📔 일기 목록': { action: 'diaries' },
 };
+const QUICK = Object.keys(QUICK_ACTIONS);
 
 // ───── 보내기 ─────
 // fromInput: 입력창에서 보낸 것(빠른 버튼이 아닌 것)일 때만 입력창·공유 표시를 건드림
@@ -442,7 +478,7 @@ async function send(text, fromInput) {
     autosize();
   }
 
-  const quick = !fromInput && QUICK_ACTIONS[text];
+  const quick = !shared && QUICK.includes(text) && QUICK_ACTIONS[text];
   return respond({ text, shared, history: prev }, user, { quick, fromInput });
 }
 
@@ -472,7 +508,7 @@ function showReply(r, text, user) {
   else if (r.tasks) { tasksCard(r.tasks); found = r.tasks.length > 0; }
   else if (r.places) { placesCard(r.places, r.query || ''); found = r.places.length > 0; }
   else if (r.diaries) diariesCard(r.diaries);
-  else if (r.answer) say(ko(r.answer));
+  else if (r.answer) say(ko(r.answer).replace(/\[할 일 목록\]/g, '[일정·할 일]'));
   else if (r.candidates) { deleteCard(r.candidates); found = r.candidates.length > 0; }
   else if (r.edits) { editCard(r.edits); found = r.edits.length > 0; }
   else if (r.items && r.items.length) saveCard(r.items, user);
@@ -492,6 +528,7 @@ async function respond(request, user, { quick, fromInput, paid }) {
   let found = false, backup = false, offer = false;
   try {
     let r;
+    if (quick && quick.days) return await scheduleCard(quick.days);
     if (quick) r = await call(quick);
     else if (paid) r = await call({ action: 'analyze', engine: 'paid', ...request });
     else {
@@ -605,8 +642,11 @@ async function showPlan(plan, user, shared) {
       const { diaries } = await call({ action: 'diaries' });
       const found = diaries.filter(d => words.length ? matches(d.text) : from <= d.date && d.date <= to);
       if (events.length) {
-        add(row('card', [el('div', 'card-title', `📅 지난 일정 ${events.length}개`),
-          ...events.map(c => el('div', 'item', ko(c.label)))]));
+        const title = n => `📅 지난 일정 ${n}개`, view = c => el('div', 'item', ko(c.label));
+        if (events.length > PAGE_SIZE) {
+          const pages = pagedList(events, { name: '지난 일정', title, view, text: c => ko(c.label), empty: '찾는 일정이 없어요.' });
+          addList(row('card lists', [pages.node]));
+        } else add(row('card', [el('div', 'card-title', title(events.length)), ...events.map(view)]));
         remember('[지난 일정] ' + events.map(c => ko(c.label)).join(' / '));
       } else say('조건에 맞는 지난 일정이 없어요.');
       if (found.length) diariesCard(found);
@@ -803,18 +843,79 @@ function savedMessage(items, ids) {
   if (visible.length) remember('[저장 완료] ' + visible.map(summary).join(' / '));
 }
 
-// ───── 체크해서 고르는 카드 (삭제·수정 공용) ─────
-function pickCard(cands, o) {
-  const many = cands.length > 5; // 많으면 실수로 다 지우지 않게 처음엔 모두 해제
+// 목록은 원본 항목을 그대로 넘겨서 검색하거나 쪽을 옮겨도 수정·삭제 대상이 같아요.
+const PAGE_SIZE = 5;
+function pagedList(list, o) {
+  const head = el('div', 'card-title'), search = el('input', 'search');
+  const pager = el('div', 'pager'), body = el('div');
+  search.type = 'search';
+  search.placeholder = o.placeholder || o.name + ' 찾기';
+  search.setAttribute('aria-label', o.name + ' 찾기');
+  head.setAttribute('role', 'status');
+  let page = 1;
+  const render = () => {
+    const words = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const found = list.filter(c => {
+      if (o.pass && !o.pass(c)) return false;
+      if (!words.length) return true;
+      const text = o.text(c).toLowerCase();
+      return words.every(w => text.includes(w));
+    });
+    const total = Math.max(1, Math.ceil(found.length / PAGE_SIZE));
+    page = Math.min(page, total);
+    const shown = found.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    head.textContent = o.title(found.length);
+    const prev = button('textbtn', '이전'), next = button('textbtn', '다음');
+    prev.setAttribute('aria-label', o.name + ' 이전 쪽');
+    next.setAttribute('aria-label', o.name + ' 다음 쪽');
+    prev.disabled = page === 1;
+    next.disabled = page === total;
+    const move = step => {
+      page += step;
+      render();
+      const buttons = pager.querySelectorAll('button');
+      const focus = step > 0 && page < total || page === 1 ? 1 : 0;
+      buttons[focus].focus();
+      pager.scrollIntoView({ block: 'start' });
+    };
+    prev.onclick = () => move(-1);
+    next.onclick = () => move(1);
+    const pos = el('span', '', page + '/' + total);
+    pos.setAttribute('role', 'status');
+    pos.setAttribute('aria-label', `${o.name} ${total}쪽 중 ${page}쪽`);
+    pager.replaceChildren(prev, pos, next);
+    pager.hidden = total === 1;
+    body.replaceChildren(...(shown.length ? shown.map(c => o.view(c, render)) : [el('div', 'hint', o.empty)]));
+    if (o.onPage) o.onPage(shown);
+  };
+  const reset = () => { page = 1; render(); };
+  search.oninput = reset;
+  render();
+  return { node: row('', [head, search, ...(o.filters || []), pager, body]), reset, render, search };
+}
+
+// ───── 체크해서 고르는 카드 (삭제·수정·완료 공용) ─────
+function pickList(cands, o) {
+  const many = cands.length > PAGE_SIZE;
   cands.forEach(c => { c.on = !many && !o.startOff; });
-  const go = button('btn ' + o.btnClass), cancel = button('btn secondary', '취소');
+  const go = button('btn ' + o.btnClass), cancel = button('btn secondary', o.merged ? '선택 해제' : '취소');
+  const pickedElsewhere = el('div', 'picked');
+  let visible = [];
   go.dataset.act = o.action;
   const update = () => {
-    const n = cands.filter(c => c.on).length;
+    const picked = cands.filter(c => c.on), n = picked.length;
+    const extra = picked.filter(c => !visible.includes(c));
+    pickedElsewhere.hidden = !extra.length;
+    pickedElsewhere.replaceChildren();
+    if (extra.length) {
+      const verb = { delete: '지워요', complete: '완료해요', update: '바꿔요' }[o.action];
+      pickedElsewhere.append(el('div', 'hint', `앞에서 고른 ${extra.length}개도 함께 ${verb}.`), ...extra.map(check));
+    }
     go.textContent = n ? o.label(n) : (o.idle || '골라 주세요');
     go.disabled = !n;
+    if (o.merged) cancel.disabled = !n;
   };
-  const rows = cands.map(c => {
+  const check = c => {
     const r = el('label', 'check');
     const cb = el('input');
     cb.type = 'checkbox';
@@ -822,18 +923,46 @@ function pickCard(cands, o) {
     cb.onchange = () => { c.on = cb.checked; update(); };
     r.append(cb, o.row(c));
     return r;
+  };
+  const pages = pagedList(cands, {
+    name: o.name || '항목', title: o.title, text: o.text || (c => ko(c.label)), view: check,
+    empty: '찾는 항목이 없어요.', onPage: shown => { visible = shown; update(); },
   });
-  go.onclick = () => act(go, o.busyText, async () => {
+  const section = row('', [pages.node, pickedElsewhere, row('actions', [cancel, go])]);
+  go.onclick = async () => {
+    if (busy || go.disabled) return;
     const picked = cands.filter(c => c.on);
-    const { count } = await call({ action: o.action, targets: picked });
-    go.textContent = o.doneText;
-    lockOld();
-    if (count) o.done(count, picked);
-    else say('이미 바뀌었거나 지워진 것 같아요. 다시 말해 주세요.');
-  });
-  cancel.onclick = () => { if (!busy) { lockOld(); say('취소했어요.'); } };
-  update();
-  add(row('card live', [el('div', 'card-title', o.title), ...(many ? [el('div', 'hint', '많아서 직접 골라 주세요')] : []), ...rows, row('actions', [cancel, go])]));
+    await act(go, o.busyText, async () => {
+      const { count } = await call({ action: o.action, targets: picked });
+      if (o.merged) {
+        if (count !== picked.length) {
+          section.replaceChildren(el('div', 'hint', '일부 항목을 확인할 수 없어요. [일정·할 일]을 다시 눌러 주세요.'));
+          return;
+        }
+        picked.forEach(c => cands.splice(cands.indexOf(c), 1));
+        if (cands.length) pages.render();
+        else section.replaceChildren(el('div', 'hint', o.empty));
+      } else {
+        go.textContent = o.doneText;
+        lockOld();
+      }
+      if (count) o.done(count, picked);
+      else say('이미 바뀌었거나 지워진 것 같아요. 다시 말해 주세요.');
+    });
+    // act가 잠갔던 버튼을 풀고 나면 선택 수를 다시 반영해요.
+    if (o.merged) update();
+  };
+  cancel.onclick = () => {
+    if (busy) return;
+    if (!o.merged) { lockOld(); say('취소했어요.'); return; }
+    cands.forEach(c => { c.on = false; });
+    pages.render();
+  };
+  return section;
+}
+
+function pickCard(cands, o) {
+  addList(row('card live lists', [pickList(cands, { ...o, title: () => o.title })]));
 }
 
 function eventLabel(c) {
@@ -877,15 +1006,16 @@ function moveCard(events, changes) {
     if (ambiguous(changes)) choices.replaceChildren(timeChoices(changes, render));
   };
   const name = 'move' + (++uid);
-  const rows = events.map(c => {
+  const option = c => {
     const radio = el('input');
     radio.type = 'radio';
     radio.name = name;
+    radio.checked = picked === c;
     radio.onchange = () => { if (radio.checked) { picked = c; render(); } };
     const label = el('label', 'check');
     label.append(radio, el('span', '', ko(c.label)));
     return label;
-  });
+  };
   go.onclick = () => {
     if (go.disabled || busy) return;
     return act(go, '바꾸는 중…', async () => {
@@ -899,14 +1029,19 @@ function moveCard(events, changes) {
   };
   cancel.onclick = () => { if (!busy) { lockOld(); say('취소했어요.'); } };
   render();
-  add(row('card live', [el('div', 'card-title', '옮길 일정을 하나 골라 주세요.'), ...rows, preview, choices, row('actions', [cancel, go])]));
+  const pages = pagedList(events, {
+    name: '일정', title: () => '옮길 일정을 하나 골라 주세요.', text: c => ko(c.label),
+    view: option, empty: '찾는 일정이 없어요.',
+  });
+  addList(row('card live lists', [pages.node, preview, choices, row('actions', [cancel, go])]));
   remember('[수정 후보] ' + events.map(c => ko(c.label)).join(' / '));
 }
 
 function editCard(cands) {
   if (!cands.length) return say('고칠 것을 찾지 못했어요. 날짜나 이름을 조금 더 알려 주세요.');
   pickCard(cands, {
-    title: '이렇게 바꿀까요?', btnClass: 'primary', action: 'update', busyText: '바꾸는 중…', doneText: '바꿨어요',
+    title: '이렇게 바꿀까요?', text: c => ko(c.before + ' ' + c.after),
+    btnClass: 'primary', action: 'update', busyText: '바꾸는 중…', doneText: '바꿨어요',
     label: n => `${n}개 바꾸기`,
     row: c => row('', [el('span', 'before', ko(c.before)), el('span', 'after', '→ ' + ko(c.after))]),
     done: n => say(`${n}개 바꿨어요.`),
@@ -914,11 +1049,71 @@ function editCard(cands) {
   remember('[수정 후보] ' + cands.map((c, i) => `${i + 1}. ${ko(c.before)} → ${ko(c.after)}`).join(' / '));
 }
 
-// ───── [오늘/내일/이번주 일정] 버튼: AI 없이 목록, 체크하면 지울 수 있음 ─────
-function eventsCard(events, label) {
-  if (!events.length) return say(`${label.replace(' 일정', '')}은 일정이 없어요.`);
-  pickCard(events, {
-    title: `📅 ${label} ${events.length}개`, startOff: true, idle: '지울 일정만 체크하세요',
+// ───── 일정·할 일: 한쪽을 못 불러와도 다른 쪽은 그대로 써요. ─────
+async function scheduleCard(days) {
+  const events = el('div'), tasks = el('div', 'tasks');
+  const message = el('div', 'hint');
+  message.setAttribute('role', 'status');
+  const date = el('input'), show = button('fchip', '보기');
+  date.type = 'date';
+  date.value = seoul(Date.now()).slice(0, 10);
+  date.setAttribute('aria-label', '일정 날짜');
+  const picker = row('date-pick', [date, show]);
+  picker.hidden = true;
+  const load = async (name, request, target, view) => {
+    const list = await request().catch(() => null);
+    if (Array.isArray(list)) target.replaceChildren(view(list));
+    else {
+      target.replaceChildren(el('div', 'card-title', name),
+        el('div', 'hint', name + '을 불러오지 못했어요. [일정·할 일]을 다시 눌러 주세요.'));
+    }
+  };
+  const loadEvents = (range, chosen) => {
+    const label = chosen ? day(chosen) : range;
+    switches.forEach(b => b.setAttribute('aria-pressed', String(b.textContent === range)));
+    return load('일정', async () => chosen ? listEvents(chosen, chosen)
+      : (await call({ action: 'events', days: range.replace(' ', '') })).events,
+      events, list => eventsCard(list, label + ' 일정', true));
+  };
+  const hasSelection = () => [...events.querySelectorAll('.check input')].some(c => c.checked);
+  events.onclick = () => { if (!hasSelection()) message.textContent = ''; };
+  const change = (btn, range, chosen) => {
+    if (hasSelection()) {
+      message.textContent = '날짜를 바꾸려면 먼저 일정 선택을 해제해 주세요.';
+      return;
+    }
+    message.textContent = '';
+    picker.hidden = range !== '날짜 고르기';
+    if (!picker.hidden && !chosen) { date.focus(); return; }
+    return act(btn, btn.textContent, async () => {
+      message.textContent = '일정을 불러오고 있어요.';
+      await loadEvents(range, chosen);
+      message.textContent = '';
+    });
+  };
+  const switches = ['오늘', '내일', '이번 주', '날짜 고르기'].map(range => {
+    const b = button('fchip', range);
+    b.onclick = () => change(b, range);
+    return b;
+  });
+  show.onclick = () => {
+    if (!date.value) { message.textContent = '날짜를 골라 주세요.'; return; }
+    return change(show, '날짜 고르기', date.value);
+  };
+  await Promise.all([
+    loadEvents(days === '이번주' ? '이번 주' : days),
+    load('할 일', async () => (await call({ action: 'tasks' })).tasks, tasks, list => tasksCard(list, true)),
+  ]);
+  addList(row('card live lists schedule', [el('div', 'card-title', '일정·할 일'),
+    row('ranges', switches), picker, message, events, tasks]));
+}
+
+function eventsCard(events, label, merged = false) {
+  const empty = `${label}이 없어요.`;
+  if (!events.length) return merged ? el('div', 'hint', empty) : say(empty);
+  const section = pickList(events, {
+    merged, empty, name: '일정', title: n => `📅 ${label} ${n}개`, startOff: true, idle: '지울 일정을 골라 주세요',
+    text: c => ko(c.label) + ' ' + (c.title || ''),
     btnClass: 'danger', action: 'delete', busyText: '지우는 중…', doneText: '지웠어요',
     label: n => `${n}개 지우기`,
     row: c => el('span', '', eventLabel(c)),
@@ -929,19 +1124,23 @@ function eventsCard(events, label) {
   });
   // 줄마다 날짜가 있어서 "두번째 거 지워"처럼 가리킬 수 있게 한 줄에 하나씩 기억
   remember(`[${label}]\n` + events.map(c => ko(c.label)).join('\n'));
+  if (merged) return section;
+  addList(row('card live lists', [section]));
 }
 
-// ───── [할 일 목록] 버튼: 체크해서 완료 처리 ─────
-function tasksCard(tasks) {
-  if (!tasks.length) return say('남은 할 일이 없어요. 🎉');
-  pickCard(tasks, {
-    title: `✅ 할 일 ${tasks.length}개`, startOff: true, idle: '끝낸 일을 체크하세요',
+function tasksCard(tasks, merged = false) {
+  const empty = '남은 할 일이 없어요. 🎉';
+  if (!tasks.length) return merged ? el('div', 'hint', empty) : say(empty);
+  const section = pickList(tasks, {
+    merged, empty, name: '할 일', title: n => `✅ 할 일 ${n}개`, startOff: true, idle: '끝낸 일을 골라 주세요',
     btnClass: 'primary', action: 'complete', busyText: '처리하는 중…', doneText: '완료했어요',
     label: n => `${n}개 완료`,
     row: c => el('span', '', c.label.replace(/^\[할 일\]\s*/, '')),
     done: n => say(`${n}개 완료했어요. 수고했어요! 🐶`),
   });
   remember('[할 일 목록] ' + tasks.map(t => t.label.replace(/^\[할 일\]\s*/, '')).join(' / '));
+  if (merged) return section;
+  addList(row('card live lists', [section]));
 }
 
 // ───── 맛집 수첩 카드: 검색·분류 필터 + 줄마다 [지도] [수정] [지우기] (AI 없이 바로) ─────
@@ -952,11 +1151,6 @@ function placesCard(list, query) {
   if (!list.length) {
     return say(query ? `'${query}'에 맞는 맛집을 찾지 못했어요.` : '맛집 수첩이 비어 있어요. 가게 이름을 말하면 저장해 둘게요.');
   }
-  const head = el('div', 'card-title'), body = el('div');
-  const search = el('input', 'search');
-  search.type = 'search';
-  search.placeholder = '이름·지역·음식·메모로 찾기';
-  search.setAttribute('aria-label', '맛집 검색');
   let cat = '';
   const cats = ['전체'];
   if (list.some(p => p.visited) && list.some(p => !p.visited)) cats.push('가 볼 곳', '다녀옴');
@@ -970,19 +1164,17 @@ function placesCard(list, query) {
     b.onclick = () => {
       cat = c === '전체' ? '' : c;
       filters.querySelectorAll('.fchip').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-      render();
+      pages.reset();
     };
     return b;
   }));
-  const render = () => {
-    const q = search.value.trim().toLowerCase();
-    const shown = list.filter(p => pass(p) && (!q || [p.name, p.area, p.food, p.category, p.memo].join(' ').toLowerCase().includes(q)));
-    head.textContent = `🍽️ ${query ? `'${query}' 맛집` : '맛집 수첩'} ${shown.length}곳`;
-    body.replaceChildren(...(shown.length ? shown.map(p => placeView(p, list, render)) : [el('div', 'hint', '찾는 맛집이 없어요.')]));
-  };
-  search.oninput = render;
-  render();
-  add(row('card live keep', [head, search, ...(cats.length > 2 ? [filters] : []), body]));
+  const pages = pagedList(list, {
+    name: '맛집', placeholder: '이름·지역·음식·메모로 찾기', pass, filters: cats.length > 2 ? [filters] : [],
+    title: n => `🍽️ ${query ? `'${query}' 맛집` : '맛집 수첩'} ${n}곳`,
+    text: p => [p.name, p.area, p.food, p.category, p.memo].join(' '),
+    view: (p, render) => placeView(p, list, render), empty: '찾는 맛집이 없어요.',
+  });
+  addList(row('card live keep lists', [pages.node]));
   remember(`[맛집 목록${query ? ` '${query}'` : ''}] ` + list.slice(0, 30).map(p => p.name).join(', '));
 }
 
@@ -1061,37 +1253,78 @@ function placeView(p, list, rerender) {
   ]);
 }
 
-// ───── 일기 목록 카드: 최신 순 20개씩 + 검색(낱말·"10월 24일") + 줄마다 [이전 보기] [수정] [지우기] (AI 없이 바로) ─────
-const DIARY_PAGE = 20;
+// ───── 일기 목록: 달력과 낱말을 함께 써서 찾기 ─────
 const atText = at => (/^\d{4}-\d{2}-\d{2} /.test(at) ? at.slice(5, 10).replace('-', '/') + at.slice(10) : at); // "10/24 14:03"
 
 function diariesCard(list) {
-  if (!list.length) return say('아직 쓴 일기가 없어요. [📔 일기 쓰기]를 누르고 써 보세요.');
-  const head = el('div', 'card-title'), body = el('div');
-  const search = el('input', 'search');
-  search.type = 'search';
-  search.placeholder = '낱말이나 "10월 24일"로 찾기';
-  search.setAttribute('aria-label', '일기 검색');
-  const more = button('btn secondary', '더 보기');
-  let limit = DIARY_PAGE;
+  if (!list.length) return say('아직 쓴 일기가 없어요. [일기 쓰기]를 누르고 써 보세요.');
+  const prev = button('textbtn', '이전 달'), next = button('textbtn', '다음 달');
+  const month = el('strong'), days = el('div', 'days'), all = button('textbtn', '전체 보기');
+  const hint = el('span', 'hint', '점이 있는 날에 일기를 썼어요.');
+  const calendar = row('calendar', [row('month', [prev, month, next]), days, row('month', [hint, all])]);
+  month.setAttribute('role', 'status');
+  calendar.setAttribute('role', 'group');
+  calendar.setAttribute('aria-label', '날짜로 일기 찾기');
+  calendar.hidden = true; // 접어 두어야 일기가 먼저 보임
+  const fold = button('textbtn', '달력으로 찾기');
+  fold.setAttribute('aria-expanded', 'false');
+  fold.onclick = () => {
+    calendar.hidden = !calendar.hidden;
+    fold.textContent = calendar.hidden ? '달력으로 찾기' : '달력 접기';
+    fold.setAttribute('aria-expanded', String(!calendar.hidden));
+    if (calendar.hidden && selected) all.onclick(); // 고른 날짜가 안 보이는 채로 남지 않게
+  };
+  const start = () => new Date((list.find(d => /^\d{4}-\d{2}-\d{2}$/.test(d.date))?.date ||
+    seoul(Date.now())).slice(0, 7) + '-01T00:00:00Z');
+  let cursor = start(), selected = '';
+  const paint = () => {
+    const year = cursor.getUTCFullYear(), m = cursor.getUTCMonth();
+    const last = new Date(Date.UTC(year, m + 1, 0)).getUTCDate();
+    const dates = new Set(list.map(d => d.date));
+    month.textContent = `${year}년 ${m + 1}월`;
+    days.replaceChildren(...W.map(w => el('span', 'hint', w)));
+    for (let i = 0; i < cursor.getUTCDay(); i++) days.append(el('span'));
+    for (let i = 1; i <= last; i++) {
+      const date = `${year}-${pad2(m + 1)}-${pad2(i)}`, marked = dates.has(date);
+      const b = button(marked ? 'marked' : '', String(i));
+      b.setAttribute('aria-label', `${month.textContent} ${i}일 ${W[(cursor.getUTCDay() + i - 1) % 7]}요일, 일기 ${marked ? '있어요' : '없어요'}`);
+      b.setAttribute('aria-pressed', String(selected === date));
+      b.onkeydown = e => {
+        const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+        if (!step) return;
+        e.preventDefault();
+        days.querySelectorAll('button')[i - 1 + step]?.focus();
+      };
+      b.onclick = () => {
+        selected = date;
+        days.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+        pages.reset();
+      };
+      days.append(b);
+    }
+  };
+  const move = delta => {
+    cursor.setUTCMonth(cursor.getUTCMonth() + delta);
+    selected = '';
+    paint();
+    pages.reset();
+  };
+  prev.onclick = () => move(-1);
+  next.onclick = () => move(1);
+  all.onclick = () => { pages.search.value = ''; cursor = start(); move(0); };
   // 검색 대상: 최신 글 + 날짜("2026-10-24 10월 24일 10/24")
   const hay = d => {
     const [, m, dd] = (d.date.match(/^\d{4}-(\d{2})-(\d{2})$/) || []).map(Number);
     return (d.text + ' ' + d.date + (m ? ` ${m}월 ${dd}일 ${m}/${dd}` : '')).toLowerCase();
   };
-  const render = () => {
-    const words = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const found = list.filter(d => words.every(w => hay(d).includes(w)));
-    const shown = found.slice(0, limit);
-    head.textContent = `📔 ${words.length ? `'${search.value.trim()}' 일기` : '일기'} ${found.length}개`;
-    body.replaceChildren(...(shown.length ? shown.map(d => diaryView(d, list, render)) : [el('div', 'hint', '찾는 일기가 없어요.')]));
-    more.hidden = found.length <= limit;
-    more.textContent = `더 보기 (${found.length - shown.length}개 남음)`;
-  };
-  search.oninput = () => { limit = DIARY_PAGE; render(); };
-  more.onclick = () => { limit += DIARY_PAGE; render(); };
-  render();
-  add(row('card live keep', [head, search, body, more]));
+  paint();
+  const pages = pagedList(list, {
+    name: '일기', placeholder: '낱말이나 "10월 24일"로 찾기', filters: [fold, calendar],
+    title: n => `📔 ${selected ? day(selected) + ' ' : ''}일기 ${n}개`,
+    pass: d => !selected || selected === d.date, text: hay, empty: '찾는 일기가 없어요.',
+    view: (d, render) => diaryView(d, list, () => { paint(); render(); }),
+  });
+  addList(row('card live keep lists', [pages.node]));
   remember(`[일기 목록] ${list.length}개`); // 일기 글은 AI 대화 맥락으로 넘기지 않음
 }
 
@@ -1100,10 +1333,10 @@ function diaryView(d, list, rerender) {
   const oldBtn = button('textbtn', '이전 보기');
   const actions = row('row-btns', [...(d.n > 1 ? [oldBtn] : []), editBtn, delBtn]);
 
-  // 본문: 120자 넘으면 앞부분만, [전체 보기]로 펼침
+  // 본문: 120자 넘으면 앞부분만 보여 줌
   const text = d.text;
   const memo = el('div', 'pmemo', text.length > 120 ? text.slice(0, 120) + '…' : text);
-  const full = button('textbtn', '전체 보기');
+  const full = button('textbtn', '글 펼치기');
   full.hidden = text.length <= 120;
   full.onclick = () => { memo.textContent = text; full.hidden = true; };
 
@@ -1197,7 +1430,7 @@ input.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) send
 $('send').onclick = () => send(input.value, true);
 $('send').onmousedown = e => e.preventDefault(); // 보내기를 눌러도 입력창 포커스(키보드)가 유지되게
 document.querySelectorAll('.chip:not([data-prefix])').forEach(c => { c.onclick = () => send(c.textContent, false); });
-// [📔 일기 쓰기]: 바로 보내지 않고 입력창 앞에 "일기: "를 붙여 둠 (두 번 눌러도 한 번만)
+// [일기 쓰기]: 바로 보내지 않고 입력창 앞에 "일기: "를 붙여 둠 (두 번 눌러도 한 번만)
 document.querySelectorAll('.chip[data-prefix]').forEach(c => {
   c.onclick = () => { input.value = c.dataset.prefix + input.value.replace(/^\s*일기\s*[:：]\s*/, ''); input.focus(); autosize(); };
 });
@@ -1205,7 +1438,9 @@ document.querySelectorAll('.example').forEach(c => {
   c.onclick = () => { input.value = c.textContent; clearShared(); autosize(); input.focus(); };
 });
 // 키보드가 올라와 화면이 줄면 마지막 메시지가 보이게
-if (window.visualViewport) visualViewport.addEventListener('resize', scrollDown);
+if (window.visualViewport) visualViewport.addEventListener('resize', () => {
+  if (!document.activeElement?.closest('.lists')) scrollDown();
+});
 
 // ───── 설정 ─────
 function showSetup(first) {
@@ -1278,7 +1513,6 @@ if (shared) {
 
 // 아이콘 꾹 누르기 메뉴·빅스비 루틴: ?focus=1 → 바로 입력, ?ask=오늘 일정 → 바로 물어봄
 // 남이 만든 링크로 아무 말이나 보내지 못하게 빠른 버튼 문구만 허용
-const QUICK = [...document.querySelectorAll('.chip:not([data-prefix])')].map(c => c.textContent);
 const ask = p.get('ask');
 if (ask && QUICK.includes(ask) && connection().url) send(ask, false);
 else if (p.get('focus')) input.focus();

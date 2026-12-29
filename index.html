@@ -91,7 +91,7 @@
   .detail { display: block; margin-top: 4px; color: var(--sub); font-size: 0.875rem; }
   .quiet { margin: 4px 0 0; gap: 0; justify-content: flex-end; }
   .quiet .textbtn { color: var(--sub); font-size: 0.875rem; padding: 0 8px; font-weight: 500; }
-  .place-actions { flex-wrap: nowrap; justify-content: space-between; }
+  .place-actions { justify-content: space-between; }
   .place-actions .textbtn { padding: 0; justify-content: center; white-space: nowrap; }
   .place-actions a { display: inline-flex; align-items: center; text-underline-offset: 4px; }
   .confirm { flex: none; max-height: 100%; display: flex; flex-direction: column; }
@@ -121,7 +121,7 @@
   .example::before { content: '예시  '; font-size: 0.8125rem; margin-right: 6px; }
 
   footer { padding: 6px 10px calc(8px + env(safe-area-inset-bottom)); }
-  #chips { display: grid; grid-template-columns: 1.5fr 1fr 1.7fr 1fr; gap: 6px; padding-bottom: 8px; }
+  #chips { display: grid; grid-template-columns: 1.7fr 1fr 1.85fr 1fr; gap: 6px; padding-bottom: 8px; }
   .chip { padding: 0 2px; border: 0; border-radius: 24px; background: var(--card); font-size: 0.875rem; font-weight: 600; }
   .chip[aria-pressed="true"] { color: var(--accent-text); box-shadow: inset 0 0 0 2px; }
   #sharedTag { font-size: 0.8125rem; color: var(--accent-text); padding: 0 8px 6px; }
@@ -147,10 +147,16 @@
   .err { color: var(--danger-text); font-size: 0.875rem; margin: 10px 0 0; }
   .mascot { align-self: center; border-radius: 10px; margin-right: 8px; }
   .search, .date-pick input { width: 100%; min-height: 48px; margin: 8px 0; padding: 0 14px; border: 0; border-radius: 12px; background: var(--bg); }
+  .find { display: flex; align-items: center; gap: 4px; }
+  .find .search { min-width: 0; flex: 1; }
+  .find button { padding: 0 8px; }
   .filters { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 6px; }
+  .place-filters { flex-wrap: nowrap; overflow-x: auto; padding: 4px; margin: 0 -4px; }
+  .place-filters .fchip { flex: none; white-space: nowrap; }
   .fchip { max-width: 100%; padding: 0 12px; border: 0; border-radius: 22px; background: var(--bg); font-size: 0.875rem; }
   .fchip[aria-pressed="true"] { background: var(--primary); color: #fff; font-weight: 600; }
   .prow { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .stars { flex: none; white-space: nowrap; }
   .pmemo { font-size: 0.9375rem; margin-top: 4px; white-space: pre-wrap; }
   .pmemo.old { color: var(--sub); margin-bottom: 8px; }
   .lists { padding: 16px; flex: none; }
@@ -165,8 +171,8 @@
   .picked { padding: 8px 12px 0; background: var(--bg); border-radius: 12px; }
   .calendar { margin: 0 -10px 8px; }
   .month .textbtn { padding: 0 4px; flex: none; }
-  .days { display: grid; grid-template-columns: repeat(7, minmax(48px, 1fr)); text-align: center; }
-  .days button { position: relative; padding: 0; border: 0; border-radius: 14px; background: none; }
+  .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; }
+  .days button { position: relative; min-width: 0; padding: 0; border: 0; border-radius: 14px; background: none; }
   .days .marked { font-weight: 700; }
   .marked::after { content: ""; position: absolute; bottom: 3px; left: calc(50% - 3px); width: 6px; height: 6px; background: var(--accent-text); border-radius: 50%; }
   .days [aria-pressed="true"] { background: var(--primary); color: white; }
@@ -177,11 +183,16 @@
     #chips { gap: 4px; }
     .ranges .fchip { padding: 0 5px; }
   }
+  @media (max-height: 480px) {
+    #text { max-height: 22dvh; }
+    .confirm { max-height: none; }
+    .confirm-body { overflow: visible; }
+  }
 </style>
 </head>
 <body>
 <header>
-  <h1><img src="icon-192.png?v=11" alt="" width="32" height="32" class="mascot" onerror="this.replaceWith('🐶 ')">가나디 비서<small>v29</small></h1>
+  <h1><img src="icon-192.png?v=11" alt="" width="32" height="32" class="mascot" onerror="this.replaceWith('🐶 ')">가나디 비서<small>v30</small></h1>
   <button id="gear" class="icon" aria-label="설정">⚙︎</button>
 </header>
 
@@ -215,7 +226,7 @@
     <p id="setupDesc" class="sub">연결할 웹 앱 주소와 비밀번호를 넣어 주세요. 이 폰에만 저장돼요.</p>
     <div class="field"><label for="url">웹 앱 주소</label><input id="url" inputmode="url" autocomplete="username" placeholder="https://script.google.com/macros/s/…/exec"></div>
     <div class="field"><label for="secret">비밀번호</label><input id="secret" type="password" autocomplete="current-password"></div>
-    <p id="setupErr" class="err" hidden></p>
+    <p id="setupErr" class="err" role="alert" hidden></p>
     <div class="actions">
       <button id="setupClose" class="btn secondary">닫기</button>
       <button id="setupSave" class="btn primary">저장하기</button>
@@ -261,6 +272,18 @@ function el(tag, cls, text) {
   return e;
 }
 function button(cls, text) { const b = el('button', cls, text); b.type = 'button'; return b; }
+function labelButton(b, name) { b.setAttribute('aria-label', name + ' ' + b.textContent); }
+function bindEditor(edit, close, editor) {
+  const toggle = open => {
+    editor.hidden = !open;
+    edit.setAttribute('aria-expanded', String(open));
+    if (open) editor.scrollIntoView({ block: 'nearest' });
+    else edit.focus();
+  };
+  edit.setAttribute('aria-expanded', 'false');
+  edit.onclick = () => toggle(editor.hidden);
+  close.onclick = () => toggle(false);
+}
 function row(cls, children) { const d = el('div', cls); d.append(...children); return d; }
 function scrollDown() { requestAnimationFrame(() => { chat.scrollTop = chat.scrollHeight; }); }
 function add(node) { $('welcome')?.remove(); chat.append(node); scrollDown(); return node; }
@@ -291,12 +314,12 @@ function day(s) {
 }
 const stars = r => {
   r = Math.max(0, Math.min(5, Math.round(r) || 0));
-  return r ? '★'.repeat(r) + '☆'.repeat(5 - r) : '별점 없음';
+  return r ? '★'.repeat(r) + '☆'.repeat(5 - r) : '';
 };
 
 function whenText(it) {
   if (it.kind === '맛집') return `${[it.category, it.food].filter(Boolean).join('/') || '분류 없음'} · ${it.place || '지역 없음'}`;
-  if (it.kind === '맛집_후기') return (it.place ? it.place + ' · ' : '') + stars(+it.rating) + (it.date ? ` · ${day(it.date)} 다녀옴` : '');
+  if (it.kind === '맛집_후기') return [it.place, stars(+it.rating), it.date && day(it.date) + ' 다녀옴'].filter(Boolean).join(' · ');
   if (it.kind === '일기') return `${it.date ? day(it.date) : '오늘'} · 일기장`;
   // 할 일은 마감 날짜만 저장됨. 시간이 있으면 서버가 개인 일정으로 저장(알림 울림) → 아래 일정 표시로
   if (it.kind === '할일' && !it.time) return it.date ? '마감 ' + day(it.date) : '날짜 없음';
@@ -311,7 +334,7 @@ function whenText(it) {
 const pad2 = n => String(n).padStart(2, '0');
 const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
 const nowHM = () => { const d = new Date(); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
-const summary = it => `${KINDS[it.kind] || it.kind} ${it.title || '(제목 없음)'} · ${whenText(it)}`;
+const summary = it => [`${KINDS[it.kind] || it.kind} ${it.title || '(제목 없음)'}`, whenText(it)].filter(Boolean).join(' · ');
 function mapLinks(area, name, saved = false) {
   const query = encodeURIComponent([area, name].filter(Boolean).join(' ').trim());
   return [['카카오맵', 'https://map.kakao.com/link/search/'], ['네이버지도', 'https://map.naver.com/p/search/']].map(([label, url]) => {
@@ -327,7 +350,9 @@ function mapLinks(area, name, saved = false) {
 // ───── 서버 통신 ─────
 // 헤더 없이 보내야 브라우저가 사전 확인(CORS preflight)을 하지 않아 Apps Script와 통신됨
 let serverV = ''; // 마지막 답에서 본 서버 버전
+let connectionId = 0;
 async function call(body, trial, home) {
+  const id = connectionId;
   const { url, secret } = trial || connection();
   if (!url) {
     if (!home) showSetup(true);
@@ -346,7 +371,10 @@ async function call(body, trial, home) {
       .then(res => res.json());
     data = await Promise.race([request, late]);
   } catch (e) {
-    const message = e.message?.startsWith('서버 응답') ? e.message : '연결이 안 돼요. 인터넷과 설정 주소를 확인해 주세요.';
+    const message = ['delete', 'update', 'complete'].includes(body.action)
+      ? '처리됐는지 알 수 없어요. 인터넷 연결과 목록을 먼저 확인해 주세요.'
+      : body.action === 'save' || body.action === 'undo' ? '서버 응답을 받지 못했어요.'
+      : e.slow ? e.message : '연결이 안 돼요. 인터넷과 설정 주소를 확인해 주세요.';
     throw Object.assign(new Error(message), { unsure: true, slow: !!e.slow });
   } finally { clearTimeout(timer); }
   if (trial) {
@@ -354,9 +382,10 @@ async function call(body, trial, home) {
     return data;
   }
   if (home && !home.isConnected) return data;
+  if (id !== connectionId) throw Object.assign(new Error('연결이 바뀌었어요. 설정과 목록을 확인해 주세요.'), { unsure: true });
   const note = text => home ? home.append(el('div', 'note', text)) : bubble('note', text);
   serverV = data.v || serverV;
-  if (data.v !== NEED_SERVER && data.v !== 's19' && !warnedVersion) {
+  if (!(+String(data.v).slice(1) >= +NEED_SERVER.slice(1)) && data.v !== 's19' && !warnedVersion) {
     warnedVersion = true;
     note(`⚠️ 서버 업데이트가 필요해요. Apps Script에서 [배포 → 배포 관리 → 새 버전]으로 배포해 주세요. (필요 ${NEED_SERVER} · 지금 ${data.v || '없음'})`);
   }
@@ -418,6 +447,11 @@ const SAY = {
 const NO = /^(취소|아니|아니야|됐어|그만|안 해)[!.~ ]*$/;
 const UNDO = /^(되돌려|되돌려줘|취소해줘|취소|방금 (거|것) (지워|지워줘|취소해줘))[!.~ ]*$/;
 
+function showUndo() {
+  const b = document.querySelector('.msg.live .textbtn');
+  if (b) requestAnimationFrame(() => { b.focus(); b.scrollIntoView({ block: 'nearest' }); });
+}
+
 function quickReply(text, fromInput) {
   const press = (b, what) => {
     if (!b || busy) return false;
@@ -458,7 +492,11 @@ function quickReply(text, fromInput) {
     return false;
   }
   const undoBtn = [...document.querySelectorAll('.msg.live .textbtn')].filter(b => b.textContent === '되돌리기').pop();
-  if (undoBtn && UNDO.test(text)) return press(undoBtn, '👉 [되돌리기]를 눌렀어요.');
+  if (undoBtn && UNDO.test(text)) {
+    const handled = press(undoBtn);
+    if (handled) showUndo();
+    return handled;
+  }
   return false;
 }
 
@@ -554,13 +592,10 @@ async function respond(request, user, { quick, fromInput, paid }) {
   typing.append(el('span', 'sr-only', '가나디가 생각하는 중'), el('span'), el('span'), el('span'));
   const slow = setTimeout(() => { typing.textContent = '가나디가 열심히 찾고 있어요…'; }, 15000);
   setBusy(true);
-  let found = false, backup = false, offer = false;
+  let found = false, backup = false, offer = false, undo = false;
   try {
     let r;
-    if (quick && quick.days) {
-      if (!await scheduleCard(quick.days)) throw new Error('목록을 모두 불러오지 못했어요.');
-      return;
-    }
+    if (quick && quick.days) return await scheduleCard(quick.days);
     if (quick) r = await call(quick);
     else if (paid) r = await call({ action: 'analyze', engine: 'paid', ...request });
     else {
@@ -576,7 +611,8 @@ async function respond(request, user, { quick, fromInput, paid }) {
       bubble('note', serverV === 's19' ? '서버가 예전 버전이라 폰 AI로 찾아볼게요.' : '구글 무료 AI가 쉬는 중이라 폰 AI로 찾아볼게요.');
       const plan = await understand(text);
       if (plan?.kind === 'timeout') throw Object.assign(new Error('폰 AI가 응답하지 않아요. 다시 보내 주세요.'), { unsure: true });
-      if (plan?.kind !== 'undo') lockOld();
+      undo = plan?.kind === 'undo';
+      if (!undo) lockOld();
       found = await showPlan(plan, user, shared);
     } else {
       if (free && !r.answer) lockOld();
@@ -600,6 +636,7 @@ async function respond(request, user, { quick, fromInput, paid }) {
     clearTimeout(slow);
     if (offer) offerPaid(request, user, found);
     setBusy(false);
+    if (undo) showUndo();
   }
 }
 
@@ -981,9 +1018,9 @@ function savedMessage(items, ids) {
       if (e.unsure) { lockOld(); e.message += '\n되돌려졌는지 캘린더·시트에서 확인해 주세요.'; }
       throw e;
     }
-    undoBtn.textContent = '되돌렸어요';
     lockOld();
-    say('방금 저장한 걸 되돌렸어요.' + (res.failed ? `\n(${res.failed}개는 이미 없거나 찾지 못해 건너뛰었어요.)` : ''));
+    undoBtn.textContent = res.failed ? '목록 확인 필요' : '되돌렸어요';
+    say(res.failed ? `${ids.length}개 중 ${res.failed}개는 되돌리지 못했어요. 목록을 확인해 주세요.` : '방금 저장한 걸 되돌렸어요.');
   });
   b.append(undoBtn);
   const visible = items.filter(it => it.kind !== '일기');
@@ -1046,7 +1083,8 @@ function pagedList(list, o) {
   const reset = () => { page = 1; render(); };
   search.oninput = reset;
   render();
-  return { node: row('', [head, search, ...(o.filters || []), body, pager]), reset, render, search };
+  const find = o.fold ? row('find', [search, o.fold]) : search;
+  return { node: row('', [head, find, ...(o.filters || []), body, pager]), reset, render, search };
 }
 
 // ───── 체크해서 고르는 카드 (삭제·수정·완료 공용) ─────
@@ -1301,7 +1339,7 @@ async function scheduleCard(days, home) {
     if (!date.value) { message.textContent = '날짜를 골라 주세요.'; return; }
     return change(show, '날짜 고르기', date.value);
   };
-  const loaded = await Promise.all([
+  await Promise.all([
     loadEvents(days === '이번주' ? '이번 주' : days),
     load('할 일', async () => (await call({ action: 'tasks' }, null, home)).tasks, tasks, list => tasksCard(list, true, home)),
   ]);
@@ -1311,7 +1349,6 @@ async function scheduleCard(days, home) {
   card.setAttribute('aria-label', '일정·할 일');
   if (home) home.append(card);
   else addList(card);
-  return loaded.every(Boolean);
 }
 
 function eventsCard(events, label, merged = false, home) {
@@ -1361,7 +1398,7 @@ function placesCard(list, query) {
   if (list.some(p => !p.category)) cats.push('분류 없음');
   const pass = p => !cat || (cat === '가 볼 곳' ? !p.visited : cat === '다녀옴' ? !!p.visited :
     cat === '분류 없음' ? !p.category : p.category === cat);
-  const filters = row('filters', cats.map(c => {
+  const filters = row('filters place-filters', cats.map(c => {
     const b = button('fchip', c);
     b.setAttribute('aria-pressed', String(c === '전체'));
     b.onclick = () => {
@@ -1400,18 +1437,24 @@ function placeView(p, list, rerender) {
   const meta = [[p.category, p.food].filter(Boolean).join('/'), p.area, p.visited && p.visited + ' 다녀옴'].filter(Boolean).join(' · ');
   const editBtn = button('textbtn', '수정'), delBtn = button('textbtn', '지우기');
   const visitBtn = button('textbtn', '다녀옴');
+  [editBtn, delBtn, visitBtn].forEach(b => labelButton(b, p.name));
   const actions = row('row-btns quiet place-actions', [...mapLinks(p.area, p.name), ...(p.visited ? [] : [visitBtn]), editBtn, delBtn]);
 
   // [수정]: 칸을 직접 고쳐 저장 (빈칸으로 두면 지워짐)
   const current = () => ({ title: p.name, place: p.area, category: p.category, food: p.food, rating: p.rating, date: p.visited, memo: p.memo });
-  const draft = p._draft || current();
+  const draft = p._draft || current(), original = p._original || current();
   const target = () => ({ type: 'place', row: p.row, name: p.name, key: p.key });
   const commit = async changes => {
-    const before = current();
-    const latest = await patchRow({ ...target(), exact: true }, before, changes);
-    if (changes === draft) delete p._draft;
-    else if (latest && draft.date === before.date) draft.date = latest.visited;
+    const latest = await patchRow({ ...target(), exact: true }, changes === draft ? original : current(), changes);
     Object.assign(p, latest);
+    if (changes === draft) { delete p._draft; delete p._original; }
+    else if (latest && p._draft) {
+      // 다녀옴을 누른 사이 바뀐 칸은 새 값으로, 직접 고친 칸은 충돌 확인용 원본과 함께 둬요.
+      for (const [k, v] of Object.entries(current())) {
+        if (draft[k] === original[k]) draft[k] = original[k] = v;
+      }
+      original.date = p.visited;
+    }
     rerender();
   };
   // [다녀옴]: 오늘 날짜로 한 번에 (별점은 [수정]에서)
@@ -1424,14 +1467,13 @@ function placeView(p, list, rerender) {
   PLACE_FIELDS.forEach(([k, label]) => {
     const id = 'f' + (++uid), lab = el('label', '', label);
     lab.htmlFor = id;
-    const c = control(k, draft, () => { p._draft = draft; });
+    const c = control(k, draft, () => { p._draft = draft; p._original = original; });
     c.id = id;
     editor.append(row('field', [lab, c]));
   });
   const saveBtn = button('btn primary', '저장하기'), closeBtn = button('btn secondary', '닫기');
   editor.append(row('actions', [closeBtn, saveBtn]));
-  editBtn.onclick = () => { editor.hidden = !editor.hidden; if (!editor.hidden) editor.scrollIntoView({ block: 'nearest' }); };
-  closeBtn.onclick = () => { editor.hidden = true; };
+  bindEditor(editBtn, closeBtn, editor);
   saveBtn.onclick = () => {
     if (!String(draft.title || '').trim()) return bubble('bot', '가게 이름을 넣어 주세요.');
     act(saveBtn, '저장하는 중…', async () => {
@@ -1445,7 +1487,9 @@ function placeView(p, list, rerender) {
     const no = button('btn secondary', '취소'), yes = button('btn danger', '지우기');
     const confirmRow = row('', [el('div', 'hint', `${p.name}을(를) 지울까요?`), row('actions', [no, yes])]);
     actions.replaceWith(confirmRow);
-    no.onclick = () => confirmRow.replaceWith(actions);
+    labelButton(yes, p.name);
+    no.focus();
+    no.onclick = () => { confirmRow.replaceWith(actions); delBtn.focus(); };
     yes.onclick = () => act(yes, '지우는 중…', async () => {
       const { count } = await call({ action: 'delete', targets: [target()] });
       if (!count) throw new Error('이미 지워진 것 같아요. 맛집 목록을 다시 불러와 주세요.');
@@ -1455,8 +1499,16 @@ function placeView(p, list, rerender) {
     });
   };
 
+  const heading = row('prow', [el('div', 'title', p.name)]);
+  const rating = stars(+p.rating);
+  if (rating) {
+    const score = el('span', 'when stars', rating);
+    score.setAttribute('role', 'img');
+    score.setAttribute('aria-label', '별점 ' + (rating.lastIndexOf('★') + 1) + '점');
+    heading.append(score);
+  }
   return row('item', [
-    row('prow', [el('div', 'title', p.name), el('div', 'when', p.rating ? stars(+p.rating) : '')]),
+    heading,
     el('div', 'when', meta || '분류·지역 없음'),
     ...(p.memo ? [el('div', 'pmemo', p.memo)] : []),
     actions, editor,
@@ -1476,13 +1528,14 @@ function diariesCard(list) {
   calendar.setAttribute('role', 'group');
   calendar.setAttribute('aria-label', '날짜로 일기 찾기');
   calendar.hidden = true; // 접어 두어야 일기가 먼저 보임
-  const fold = button('textbtn', '달력으로 찾기');
+  const fold = button('textbtn', '달력');
+  fold.setAttribute('aria-label', '달력으로 일기 찾기');
   fold.setAttribute('aria-expanded', 'false');
   fold.onclick = () => {
     calendar.hidden = !calendar.hidden;
-    fold.textContent = calendar.hidden ? '달력으로 찾기' : '달력 접기';
+    fold.textContent = calendar.hidden ? '달력' : '달력 접기';
     fold.setAttribute('aria-expanded', String(!calendar.hidden));
-    if (calendar.hidden && selected) all.onclick(); // 고른 날짜가 안 보이는 채로 남지 않게
+    if (calendar.hidden && selected) move(0); // 날짜만 풀고 낱말은 그대로 둬요.
   };
   const start = () => new Date((list.find(d => /^\d{4}-\d{2}-\d{2}$/.test(d.date))?.date ||
     seoul(Date.now())).slice(0, 7) + '-01T00:00:00Z');
@@ -1534,7 +1587,7 @@ function diariesCard(list) {
   };
   paint();
   const pages = pagedList(list, {
-    name: '일기', placeholder: '낱말이나 "10월 24일"로 찾기', filters: [fold, calendar],
+    name: '일기', placeholder: '낱말·10월 24일', fold, filters: [calendar],
     title: n => `📔 ${selected ? day(selected) + ' ' : ''}일기 ${n}개`,
     pass: d => !selected || selected === d.date, match, empty: '찾는 일기가 없어요.',
     view: (d, render) => diaryView(d, list, () => { paint(); render(); }),
@@ -1546,6 +1599,7 @@ function diariesCard(list) {
 function diaryView(d, list, rerender) {
   const editBtn = button('textbtn', '수정'), delBtn = button('textbtn', '지우기');
   const oldBtn = button('textbtn', '이전 보기');
+  [editBtn, delBtn].forEach(b => labelButton(b, day(d.date) + ' 일기'));
   const actions = row('row-btns quiet', [...(d.n > 1 ? [oldBtn] : []), editBtn, delBtn]);
 
   // 본문: 120자 넘으면 앞부분만 보여 줌
@@ -1589,8 +1643,7 @@ function diaryView(d, list, rerender) {
   });
   const saveBtn = button('btn primary', '저장하기'), closeBtn = button('btn secondary', '닫기');
   editor.append(row('actions', [closeBtn, saveBtn]));
-  editBtn.onclick = () => { editor.hidden = !editor.hidden; if (!editor.hidden) editor.scrollIntoView({ block: 'nearest' }); };
-  closeBtn.onclick = () => { editor.hidden = true; };
+  bindEditor(editBtn, closeBtn, editor);
   saveBtn.onclick = () => {
     const memoText = String(draft.memo || '').trim();
     if (!memoText) return bubble('bot', '내용을 넣어 주세요. 일기를 없애려면 [지우기]를 눌러 주세요.');
@@ -1610,14 +1663,16 @@ function diaryView(d, list, rerender) {
     const no = button('btn secondary', '취소'), yes = button('btn danger', '지우기');
     const ask1 = row('', [el('div', 'hint', `${day(d.date)} 일기를 지울까요?`), row('actions', [no, yes])]);
     actions.replaceWith(ask1);
-    no.onclick = () => ask1.replaceWith(actions);
+    no.focus();
+    no.onclick = () => { ask1.replaceWith(actions); delBtn.focus(); };
     yes.onclick = () => {
       const no2 = button('btn secondary', '취소'), yes2 = button('btn danger', '네, 지울게요');
       yes2.disabled = true;
-      setTimeout(() => { if (ask2.isConnected && !busy) yes2.disabled = false; }, 800);
+      setTimeout(() => { if (ask2.isConnected) yes2.disabled = false; }, 800); // 요청 중에는 act가 막아요.
       const ask2 = row('', [el('div', 'hint', '정말 지울까요? 고친 글까지 모두 지워져요.'), row('actions', [no2, yes2])]);
       ask1.replaceWith(ask2);
-      no2.onclick = () => ask2.replaceWith(actions);
+      no2.focus();
+      no2.onclick = () => { ask2.replaceWith(actions); delBtn.focus(); };
       yes2.onclick = () => act(yes2, '지우는 중…', async () => {
         const { count } = await call({ action: 'delete', targets: [{ type: 'diary', row: d.row, key: d.key }] });
         if (!count) throw new Error('이미 지워졌을 수도 있어요. 일기 목록을 다시 불러오고, 시트의 [지운 일기] 탭도 확인해 주세요.');
@@ -1641,7 +1696,11 @@ function autosize() {
 }
 function clearShared() { sharedPending = false; $('sharedTag').hidden = true; }
 input.oninput = () => { autosize(); if (!input.value.trim()) clearShared(); };
-input.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) send(input.value, true); }; // 폰에서 Enter는 줄바꿈
+input.onkeydown = e => {
+  if (e.key !== 'Enter' || e.isComposing || !(e.ctrlKey || e.metaKey)) return; // 폰에서 Enter는 줄바꿈
+  e.preventDefault();
+  send(input.value, true);
+};
 $('send').onclick = () => send(input.value, true);
 $('send').onmousedown = e => e.preventDefault(); // 보내기를 눌러도 입력창 포커스(키보드)가 유지되게
 document.querySelectorAll('.chip:not([data-prefix])').forEach(c => { c.onclick = () => send(c.textContent, false); });
@@ -1650,14 +1709,24 @@ document.querySelectorAll('.chip[data-prefix]').forEach(c => {
   c.onclick = () => { markChip(c.textContent); input.value = c.dataset.prefix + input.value.replace(/^\s*일기\s*[:：]\s*/, ''); input.focus(); autosize(); };
 });
 document.querySelectorAll('.example').forEach(c => {
-  c.onclick = () => { markChip(''); input.value = c.textContent; clearShared(); autosize(); input.focus(); };
+  c.onclick = () => {
+    if (!input.value.trim()) { markChip(''); input.value = c.textContent; clearShared(); autosize(); }
+    input.focus();
+  };
 });
 // 키보드가 올라와 화면이 줄면 마지막 메시지가 보이게
 if (window.visualViewport) visualViewport.addEventListener('resize', () => {
-  if (!document.activeElement?.closest('.lists')) scrollDown();
+  const active = document.activeElement;
+  if (active === input) scrollDown();
+  else if (active?.closest('.card')) active.scrollIntoView({ block: 'nearest' });
 });
 
 // ───── 설정 ─────
+let setupAttempt = 0;
+function checkingSetup(checking) {
+  $('url').disabled = $('secret').disabled = $('setupSave').disabled = checking;
+  $('setupSave').textContent = checking ? '확인하는 중…' : '저장하기';
+}
 function showSetup(first) {
   if (bridge) return bridge.setup();
   $('setupTitle').textContent = first ? '처음이시네요 👋' : '설정';
@@ -1672,7 +1741,13 @@ function showSetup(first) {
 }
 // 설정 창이 열려 있는 동안 뒤 화면으로 탭(Tab) 이동·스크린리더 읽기가 가지 않게
 function setBehind(off) { ['chat', 'gear'].forEach(id => { $(id).inert = off; }); document.querySelector('footer').inert = off; }
-function closeSetup() { $('setup').hidden = true; setBehind(false); $('gear').focus(); }
+function closeSetup() {
+  setupAttempt++;
+  checkingSetup(false);
+  $('setup').hidden = true;
+  setBehind(false);
+  $('gear').focus();
+}
 $('gear').onclick = () => showSetup(false);
 $('setupClose').onclick = closeSetup;
 document.addEventListener('keydown', e => {
@@ -1687,28 +1762,29 @@ $('setupSave').onclick = async () => {
   showErr(err);
   if (err) return;
   // 저장 전에 서버에 한 번 물어봐서 주소·비밀번호가 맞는지 바로 확인
-  const btn = $('setupSave');
-  btn.disabled = true;
-  btn.textContent = '확인하는 중…';
+  const attempt = ++setupAttempt;
+  checkingSetup(true);
   try {
     const r = await call({ action: 'ping' }, { url, secret });
+    if (attempt !== setupAttempt) return;
     store.set('url', url);
     store.set('secret', secret);
     $('today')?.remove();
+    connectionId++;
     serverV = r.v || '';
     $('setup').hidden = true;
     setBehind(false);
     bubble('note', `✅ 서버에 연결됐어요 (${r.v})`);
     input.focus();
   } catch (e) {
-    $('setup').hidden = false;
+    if (attempt !== setupAttempt) return;
     showErr(e.message);
   }
-  btn.disabled = false;
-  btn.textContent = '저장하기';
+  checkingSetup(false);
 };
 if (bridge) window.ganadiConnected = () => {
   $('today')?.remove();
+  connectionId++;
   serverV = '';
   if (connection().url) bubble('note', '✅ 서버에 연결됐어요.');
 };
